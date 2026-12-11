@@ -36,7 +36,8 @@
 #' @param Nfleet Number of fishing fleets, for 3.24 and lower version models.
 #' @param Nsurveys Number of surveys, for 3.24 and lower version models.
 #' @param N_dirichlet_parms Integer value of the number of Dirichlet-Multinomial
-#'  parameters. Defaults to 0. Used only in control file 3.30 syntax if
+#'  parameters. Defaults to NULL. When `use_datlist = TRUE`, the number is
+#'  inferred from the data file. Used only in control file 3.30 syntax if
 #'  `use_datlist = FALSE`.
 #' @param ptype Deprecated.
 #' @author Ian G. Taylor, Yukio Takeuchi, Neil L. Klaer, Kelli F.

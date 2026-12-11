@@ -28,7 +28,7 @@ be specified. The default is 0.95.}
 the model fleet names.}
 
 \item{so_units}{A single character object specifying the unit of measurement
-that spawning output is reported in. The default is "millions of eggs".
+that spawning output is reported in. The default is "biomass (mt)".
 This text will be used in the table captions. If fecundity is equal to
 weight-at-length, then the units are hard-wired to \code{"mt"} regardless of
 what is used within this argument.}
