@@ -337,7 +337,7 @@ small if fleet names are long).}
 HTML page (if created) with notes about the model.}
 
 \item{catchasnumbers}{Is catch input in numbers instead of biomass?
-Default=FALSE.}
+Default=NULL, which lets the function determine it automatically.}
 
 \item{catchbars}{Show catch by fleet as barplot instead of stacked polygons.
 Default=TRUE.}

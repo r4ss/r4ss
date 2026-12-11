@@ -20,7 +20,7 @@
 #' "startyr" = first year.
 #' @param selgender Deprecated. Use selsex instead.
 #' @param selsex Vector of sexes (1 and/or 2) for which selectivity will
-#' be summarized. NULL=all sexes. Default=NULL.
+#' be summarized. NULL=all sexes. Default=1.
 #' @param SpawnOutputUnits Optional single value or vector of "biomass" or
 #' "numbers" giving units of spawning for each model.
 #' @param lowerCI Quantile for lower bound on calculated intervals. Default =

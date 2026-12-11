@@ -154,9 +154,9 @@ can not be determined from control file. Defaults to TRUE.}
 explicitly available in control file and used only if
 \code{use_datlist = FALSE}.}
 
-\item{N_areas}{number of spatial areas in the model. Default = 1. This
-information is not explicitly available in control file and used only if
-\code{use_datlist = FALSE}.}
+\item{N_areas}{number of spatial areas in the model. Default = NULL. This
+information is not explicitly available in control file and must be supplied
+if \code{use_datlist = FALSE}.}
 
 \item{Nages}{oldest age in the model. This information is also not
 explicitly available in control file and used only if
@@ -177,7 +177,7 @@ reading them; 0 or FALSE to disable them. This information is not
 explicitly available in control file and used only if
 \code{use_datlist = FALSE}.}
 
-\item{N_tag_groups}{number of tag release group. Default = NA. This
+\item{N_tag_groups}{number of tag release group. Default = NULL. This
 information is not explicitly available in control file and used only if
 \code{use_datlist = FALSE}. This information is only required if custom tag
 parameters is enabled (TG_custom=1).}

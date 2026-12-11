@@ -13,7 +13,7 @@
 #' @param outpath Directory into which the output file will be written.
 #' Default="working_directory".
 #' @param inname File name of input data file to be split.
-#' Default="Data.SS_New".
+#' Default="data.ss_new".
 #' @param outpattern File name of output data file. Default="BootData".
 #' @param number Append bootstrap number to the file name chosen in
 #' `outpattern`? Default=F.
