@@ -76,7 +76,7 @@ The default is \code{cex.main=1}.}
 \item{ylab}{Y-axis label.}
 
 \item{minnbubble}{Minimum number of unique x values below which extra space
-is added to horizontal axis (to make plot look better). Default = 8.}
+is added to horizontal axis (to make plot look better). Default = 3.}
 
 \item{xlim}{Optional limits on x-range.}
 

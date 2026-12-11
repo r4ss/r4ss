@@ -40,7 +40,7 @@ summarized.  NOTE: NOT CURRENTLY WORKING.  Options: NULL=all years,
 \item{selgender}{Deprecated. Use selsex instead.}
 
 \item{selsex}{Vector of sexes (1 and/or 2) for which selectivity will
-be summarized. NULL=all sexes. Default=NULL.}
+be summarized. NULL=all sexes. Default=1.}
 
 \item{SpawnOutputUnits}{Optional single value or vector of "biomass" or
 "numbers" giving units of spawning for each model.}

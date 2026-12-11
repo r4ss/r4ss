@@ -137,7 +137,7 @@ absent.
 }}
 
 \item{indexUncertainty}{Show uncertainty intervals on index data?
-Default=FALSE because if models have any extra standard deviations added,
+Default=TRUE. If models have any extra standard deviations added,
 these intervals may differ across models.}
 
 \item{indexQlabel}{Add catchability to legend in plot of index fits

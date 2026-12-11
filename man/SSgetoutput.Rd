@@ -32,7 +32,7 @@ memory). Default=TRUE.}
 and memory). Default=TRUE.}
 
 \item{forecast}{Choice to read or not read forecast quantities.
-Default=FALSE.}
+Default=TRUE.}
 
 \item{verbose}{A logical value specifying if output should be printed
 to the screen.}
