@@ -191,6 +191,7 @@ importFrom(kableExtra,
   kable_styling,
   scroll_box
 )
+importFrom(methods,is)
 importFrom(purrr,
   imap,
   map,
