@@ -9,7 +9,7 @@ table_exec_summary(
   dir = replist[["inputs"]][["dir"]],
   ci_value = 0.95,
   fleetnames = replist[["FleetNames"]],
-  so_units = "biomass (mt)",
+  so_units = replist[["SpawnOutputLabel"]],
   endyr = NULL,
   verbose = TRUE
 )
@@ -28,10 +28,9 @@ be specified. The default is 0.95.}
 the model fleet names.}
 
 \item{so_units}{A single character object specifying the unit of measurement
-that spawning output is reported in. The default is "biomass (mt)".
-This text will be used in the table captions. If fecundity is equal to
-weight-at-length, then the units are hard-wired to \code{"mt"} regardless of
-what is used within this argument.}
+that spawning output is reported in. The default is
+\code{replist[["SpawnOutputLabel"]]} which may be specified by the user when
+running \code{\link[=SS_output]{SS_output()}} or a default value from that function.}
 
 \item{endyr}{Optional input to choose a different ending year for tables,
 which could be useful for catch-only updates. The default is \code{NULL}, which

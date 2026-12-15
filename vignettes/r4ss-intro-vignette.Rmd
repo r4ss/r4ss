@@ -35,8 +35,8 @@ from GitHub using `remotes::install_github` or `pak::pkg_install`:
 pak::pkg_install("r4ss/r4ss")
 ```
 
-Note that the r4ss package is no longer maintained on CRAN and the most
-current version is found on GitHub.
+Note that the r4ss is no longer hosted on CRAN and 
+the files there just point to the GitHub location.
 
 ### Loading the package and reading help pages
 

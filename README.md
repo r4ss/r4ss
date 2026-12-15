@@ -3,11 +3,6 @@
 [![release date](https://img.shields.io/github/last-commit/r4ss/r4ss)](https://github.com/r4ss/r4ss/commits/main)
 [![call-r-cmd-check](https://github.com/r4ss/r4ss/actions/workflows/call-r-cmd-check.yml/badge.svg)](https://github.com/r4ss/r4ss/actions/workflows/call-r-cmd-check.yml)
 [![coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/r4ss/r4ss/refs/heads/badges/coverage-badge.json)](https://github.com/r4ss/r4ss/tree/badges)
-<!-- # commenting out version badges which were misleading (CRAN not recommended and GitHub number is only most recent release, not the current code) -->
-<!-- [![cran version](http://www.r-pkg.org/badges/version/r4ss)](https://cran.r-project.org/package=r4ss)
-[![github](https://img.shields.io/github/v/release/r4ss/r4ss?color=brightgreen&label=GitHub)](https://github.com/r4ss/r4ss/releases/latest) -->
-<!-- [![rstudio mirror downloads](http://cranlogs.r-pkg.org/badges/grand-total/r4ss?)](https://github.com/metacran/cranlogs.app) -->
-<!-- [![](https://cranlogs.r-pkg.org/badges/r4ss?color=FFD700)](https://www.r-pkg.org/pkg/r4ss) -->
 
 Stock Synthesis is a fisheries stock assessment model written in ADMB by
 Rick Methot. The Stock Synthesis software and many other associated
@@ -53,8 +48,8 @@ Once you have installed the r4ss package, it can be loaded using:
 library(r4ss)
 ```
 
-Note that the r4ss package is no longer maintained on CRAN and the most
-current version is found on GitHub.
+Note that the r4ss is no longer hosted on CRAN and 
+the files there just point to the GitHub location.
 
 To get notifications about r4ss releases, you can follow messages on the [SS3
 forum](https://groups.google.com/g/ss3-forum) and conversations on [GitHub
@@ -65,7 +60,7 @@ The [r4ss website](https://r4ss.github.io/r4ss) includes a vignette providing an
 r4ss](https://r4ss.github.io/r4ss/articles/r4ss-intro-vignette.html)
 demonstrating the general workflow, as well as [example
 results](https://r4ss.github.io/r4ss/BigSkate) from a 2019 Big Skate stock
-assessment for the U.S. West Coast (which used SS version 3.30.13.02 and r4ss
+assessment for the U.S. West Coast (which used SS3 version 3.30.13.02 and r4ss
 version 1.39.0).
 
 ## Citing r4ss
