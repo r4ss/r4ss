@@ -53,8 +53,8 @@ Once you have installed the r4ss package, it can be loaded using:
 library(r4ss)
 ```
 
-Note that the r4ss package is no longer maintained on CRAN and the most
-current version is found on GitHub.
+Note that the r4ss is no longer hosted on CRAN and the files there just
+point to the GitHub location.
 
 To get notifications about r4ss releases, you can follow messages on the
 [SS3 forum](https://groups.google.com/g/ss3-forum) and conversations on
@@ -65,7 +65,7 @@ providing an [introduction to
 r4ss](https://r4ss.github.io/r4ss/articles/r4ss-intro-vignette.html)
 demonstrating the general workflow, as well as [example
 results](https://r4ss.github.io/r4ss/BigSkate) from a 2019 Big Skate
-stock assessment for the U.S. West Coast (which used SS version
+stock assessment for the U.S. West Coast (which used SS3 version
 3.30.13.02 and r4ss version 1.39.0).
 
 ## Citing r4ss

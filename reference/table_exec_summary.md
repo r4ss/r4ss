@@ -18,7 +18,7 @@ table_exec_summary(
   dir = replist[["inputs"]][["dir"]],
   ci_value = 0.95,
   fleetnames = replist[["FleetNames"]],
-  so_units = "biomass (mt)",
+  so_units = replist[["SpawnOutputLabel"]],
   endyr = NULL,
   verbose = TRUE
 )
@@ -50,10 +50,11 @@ table_exec_summary(
 - so_units:
 
   A single character object specifying the unit of measurement that
-  spawning output is reported in. The default is "biomass (mt)". This
-  text will be used in the table captions. If fecundity is equal to
-  weight-at-length, then the units are hard-wired to `"mt"` regardless
-  of what is used within this argument.
+  spawning output is reported in. The default is
+  `replist[["SpawnOutputLabel"]]` which may be specified by the user
+  when running
+  [`SS_output()`](https://r4ss.github.io/r4ss/reference/SS_output.md) or
+  a default value from that function.
 
 - endyr:
 

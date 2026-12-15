@@ -19,8 +19,8 @@ from GitHub using `remotes::install_github` or
 pak::pkg_install("r4ss/r4ss")
 ```
 
-Note that the r4ss package is no longer maintained on CRAN and the most
-current version is found on GitHub.
+Note that the r4ss is no longer hosted on CRAN and the files there just
+point to the GitHub location.
 
 ### Loading the package and reading help pages
 
@@ -629,7 +629,7 @@ mod_path <- file.path(tempdir(), "simple_mod")
 example_path <- system.file("extdata", "simple_small", package = "r4ss")
 # copy model input files
 copy_SS_inputs(dir.old = example_path, dir.new = mod_path)
-#> ℹ copying files from /home/runner/work/_temp/Library/r4ss/extdata/simple_small to /tmp/RtmpVeCR1t/simple_mod
+#> ℹ copying files from /home/runner/work/_temp/Library/r4ss/extdata/simple_small to /tmp/Rtmpin9fyT/simple_mod
 #> ✔ copying complete
 # copy over the Report file to provide information about the last run
 file.copy(

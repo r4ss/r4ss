@@ -89,8 +89,8 @@ installed from GitHub using <code>remotes::install_github</code> or
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("pak") # if needed</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pkg_install.html" class="external-link">pkg_install</a></span><span class="op">(</span><span class="st">"r4ss/r4ss"</span><span class="op">)</span></span></code></pre></div>
-<p>Note that the r4ss package is no longer maintained on CRAN and the
-most current version is found on GitHub.</p>
+<p>Note that the r4ss is no longer hosted on CRAN and the files there
+just point to the GitHub location.</p>
 </div>
 <div class="section level3">
 <h3 id="loading-the-package-and-reading-help-pages">Loading the package and reading help pages<a class="anchor" aria-label="anchor" href="#loading-the-package-and-reading-help-pages"></a>
@@ -582,7 +582,7 @@ make a copy of the model to avoid changing the original model files</p>
 <span><span class="va">example_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"simple_small"</span>, package <span class="op">=</span> <span class="st">"r4ss"</span><span class="op">)</span></span>
 <span><span class="co"># copy model input files</span></span>
 <span><span class="fu"><a href="../reference/copy_SS_inputs.html">copy_SS_inputs</a></span><span class="op">(</span>dir.old <span class="op">=</span> <span class="va">example_path</span>, dir.new <span class="op">=</span> <span class="va">mod_path</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> copying files from /home/runner/work/_temp/Library/r4ss/extdata/simple_small to /tmp/RtmpVeCR1t/simple_mod</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> copying files from /home/runner/work/_temp/Library/r4ss/extdata/simple_small to /tmp/Rtmpin9fyT/simple_mod</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> copying complete</span></span>
 <span><span class="co"># copy over the Report file to provide information about the last run</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.copy</a></span><span class="op">(</span></span>

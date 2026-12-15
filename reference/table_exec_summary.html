@@ -64,7 +64,7 @@ associated with the adoption of the <span class="pkg">asar</span> template.</p>
 <span>  dir <span class="op">=</span> <span class="va">replist</span><span class="op">[[</span><span class="st">"inputs"</span><span class="op">]</span><span class="op">]</span><span class="op">[[</span><span class="st">"dir"</span><span class="op">]</span><span class="op">]</span>,</span>
 <span>  ci_value <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  fleetnames <span class="op">=</span> <span class="va">replist</span><span class="op">[[</span><span class="st">"FleetNames"</span><span class="op">]</span><span class="op">]</span>,</span>
-<span>  so_units <span class="op">=</span> <span class="st">"biomass (mt)"</span>,</span>
+<span>  so_units <span class="op">=</span> <span class="va">replist</span><span class="op">[[</span><span class="st">"SpawnOutputLabel"</span><span class="op">]</span><span class="op">]</span>,</span>
 <span>  endyr <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -96,10 +96,9 @@ the model fleet names.</p></dd>
 
 <dt id="arg-so-units">so_units<a class="anchor" aria-label="anchor" href="#arg-so-units"></a></dt>
 <dd><p>A single character object specifying the unit of measurement
-that spawning output is reported in. The default is "biomass (mt)".
-This text will be used in the table captions. If fecundity is equal to
-weight-at-length, then the units are hard-wired to <code>"mt"</code> regardless of
-what is used within this argument.</p></dd>
+that spawning output is reported in. The default is
+<code>replist[["SpawnOutputLabel"]]</code> which may be specified by the user when
+running <code><a href="SS_output.html">SS_output()</a></code> or a default value from that function.</p></dd>
 
 
 <dt id="arg-endyr">endyr<a class="anchor" aria-label="anchor" href="#arg-endyr"></a></dt>
