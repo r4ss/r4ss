@@ -16,7 +16,7 @@
 #' @param fleetnames String of fleet names. Default is NULL which will use the
 #'   the model fleet names.
 #' @param so_units A single character object specifying the unit of measurement
-#'   that spawning output is reported in. The default is "millions of eggs".
+#'   that spawning output is reported in. The default is "biomass (mt)".
 #'   This text will be used in the table captions. If fecundity is equal to
 #'   weight-at-length, then the units are hard-wired to `"mt"` regardless of
 #'   what is used within this argument.

@@ -163,12 +163,12 @@ ss3_data_to_fims <- function(
     uncertainty = character()
   )
 
-  #' Filter observations to selected fleets and report any rows removed.
-  #'
-  #' @param data Data frame containing a fleet or index column.
-  #' @param fleet_column Name of the column used to identify the fleet.
-  #' @param label Label used in the row-count message.
-  #' @return The filtered data frame.
+  # Filter observations to selected fleets and report any rows removed.
+  #
+  # @param data Data frame containing a fleet or index column.
+  # @param fleet_column Name of the column used to identify the fleet.
+  # @param label Label used in the row-count message.
+  # @return The filtered data frame.
   filter_and_report_fleets <- function(data, fleet_column, label) {
     n_before <- nrow(data)
     filtered_data <- data |>
@@ -184,11 +184,11 @@ ss3_data_to_fims <- function(
     filtered_data
   }
 
-  #' Normalize composition bins and reshape them into one row per bin.
-  #'
-  #' @param data SS3 age- or length-composition data.
-  #' @param bin_pattern Regular expression matching the composition-bin columns.
-  #' @return Long-format data with fleet, year, sample size, bin, and proportion.
+  # Normalize composition bins and reshape them into one row per bin.
+  #
+  # @param data SS3 age- or length-composition data.
+  # @param bin_pattern Regular expression matching the composition-bin columns.
+  # @return Long-format data with fleet, year, sample size, bin, and proportion.
   process_composition <- function(data, bin_pattern) {
     bin_columns <- grep(bin_pattern, names(data), value = TRUE)
     if (length(bin_columns) == 0) {
@@ -216,10 +216,10 @@ ss3_data_to_fims <- function(
       dplyr::arrange(fleet, year, bin)
   }
 
-  #' Reject conflicting duplicate keys and remove exact repeated observations.
-  #'
-  #' @param data Output rows for a single data type.
-  #' @return Data with at most one row per identifying key.
+  # Reject conflicting duplicate keys and remove exact repeated observations.
+  #
+  # @param data Output rows for a single data type.
+  # @return Data with at most one row per identifying key.
   filter_repeated_rows <- function(data) {
     n_rows_before <- nrow(data)
     data_type <- unique(data[["type"]])
@@ -504,10 +504,10 @@ ss3_data_to_fims <- function(
         )
       }
 
-      #' Calculate observed-age probabilities from one SS3 mean/SD vector pair.
-      #'
-      #' @param definition_id SS3 age-error definition number.
-      #' @return A matrix with true ages in rows and observed ages in columns.
+      # Calculate observed-age probabilities from one SS3 mean/SD vector pair.
+      #
+      # @param definition_id SS3 age-error definition number.
+      # @return A matrix with true ages in rows and observed ages in columns.
       make_ageing_error_matrix <- function(definition_id) {
         mean_observed_age <- as.numeric(
           ss3_ageerror[(2 * definition_id) - 1, age_columns, drop = TRUE]
@@ -874,11 +874,11 @@ ss3_data_to_fims <- function(
       high_bins <- NULL
     }
 
-    #' Look up the SS3 age-to-length proportion for one age and length bin.
-    #'
-    #' @param age Age bin to look up.
-    #' @param length Length bin to look up.
-    #' @return The aggregated proportion, or `NA` when either bin is out of range.
+    # Look up the SS3 age-to-length proportion for one age and length bin.
+    #
+    # @param age Age bin to look up.
+    # @param length Length bin to look up.
+    # @return The aggregated proportion, or `NA` when either bin is out of range.
     length_at_age_lookup <- function(age, length) {
       if (age %in% ages && length %in% lengths) {
         # add the low or high population bins to the first and last data bin

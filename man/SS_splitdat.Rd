@@ -25,7 +25,7 @@ directory given by getwd() is used. Default="working_directory".}
 Default="working_directory".}
 
 \item{inname}{File name of input data file to be split.
-Default="Data.SS_New".}
+Default="data.ss_new".}
 
 \item{outpattern}{File name of output data file. Default="BootData".}
 

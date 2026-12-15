@@ -111,7 +111,7 @@ on the string options.}
 
 \item{textmindev}{minimum recruitment deviation for label to be added so
 only extreme devs are labeled (labels are added to first and last years as
-well).  Default=0.7.}
+well).  Default=0.5.}
 
 \item{relative}{scale both axes so that B0 and R0 are at 1
 to show spawning output and recruitment relative to the equilibrium}

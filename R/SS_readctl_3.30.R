@@ -24,7 +24,8 @@
 #'  attempt to figure out how many lines of equilibrium catch to read from the
 #'  control file comments.
 #' @param N_dirichlet_parms Integer value of the number of Dirichlet multinomial
-#' parameters. Defaults to 0.
+#' parameters. Defaults to NULL. When `use_datlist = TRUE`, the number is
+#' inferred from the data file.
 #' @author Neil Klaer, Yukio Takeuchi, Watal M. Iwasaki, Kathryn L.
 #' Doering, Nathan R. Vaughan
 #' @export

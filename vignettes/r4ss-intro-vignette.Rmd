@@ -18,21 +18,25 @@ options(tibble.print_min = 4L, tibble.print_max = 4L)
 library(r4ss)
 ```
 
-**r4ss** is an R package containing functions related to the 
-[Stock Synthesis fisheries stock assessment modeling framework](https://vlab.noaa.gov/web/stock-synthesis). 
-This vignette covers installing the package and an overview of functions.
+**r4ss** is an R package containing functions related to the [Stock
+Synthesis](https://nmfs-ost.github.io/ss3-website/) fisheries stock
+assessment modeling framework. This vignette covers installing the
+package and an overview of functions.
 
 ## Installing the r4ss R package
 
 ### Basic installation
-The package can be run on OS X, Windows, or Linux.
-The CRAN version of r4ss is not as regularly updated and therefore may be out of
-date. Instead, it is recommended to install from GitHub:
+
+The package can be run on OS X, Windows, or Linux. It can be installed
+from GitHub using `remotes::install_github` or `pak::pkg_install`:
 
 ```{r, install-and-load, eval=FALSE}
 # install.packages("pak") # if needed
 pak::pkg_install("r4ss/r4ss")
 ```
+
+Note that the r4ss package is no longer maintained on CRAN and the most
+current version is found on GitHub.
 
 ### Loading the package and reading help pages
 
@@ -59,7 +63,7 @@ development version of the package that isn't in the `main` branch yet,
 such as to test upcoming features. 
 
 To install alternative versions of r4ss, provide a reference to the
-`install_github`, such as  
+`pkg_install` function, such as  
 ```{r, install-older-version, eval=FALSE}
 pak::pkg_install("r4ss/r4ss@1.46.1") # install r4ss version 1.46.1
 ```
@@ -147,8 +151,8 @@ mod_path <- system.file(file.path("extdata", "simple_small"), package = "r4ss")
 # create a new directory to put a new, modified version of the model
 new_mod_path <- "simple_new"
 ```
-Use the r4ss utility function to copy over the model files from
-`mod_path` to `new_mod_path`:
+Use the `copy_SS_inputs` utility function to copy over the model files
+from `mod_path` to `new_mod_path`:
 
 ```{r, copy-inputs}
 copy_SS_inputs(dir.old = mod_path, dir.new = new_mod_path)

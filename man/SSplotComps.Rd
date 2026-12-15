@@ -262,7 +262,7 @@ for single plots}
 age-at-length plots.}
 
 \item{andrerows}{Number of rows of Andre's conditional age-at-length plots
-within each page. Default=3.}
+within each page. Default=4.}
 
 \item{fixdims}{fix the dimensions at maxrows by maxcols or resize based on
 number of years of data}

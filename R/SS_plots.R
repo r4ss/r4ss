@@ -154,7 +154,7 @@
 #' @param filenotes Optional vector of character strings to be added to intro
 #' HTML page (if created) with notes about the model.
 #' @param catchasnumbers Is catch input in numbers instead of biomass?
-#' Default=FALSE.
+#' Default=NULL, which lets the function determine it automatically.
 #' @param catchbars Show catch by fleet as barplot instead of stacked polygons.
 #' Default=TRUE.
 #' @param minyr First year to show in time-series and time-varying plots.

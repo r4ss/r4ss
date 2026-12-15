@@ -27,7 +27,7 @@
 #' @param xlab X-axis label.
 #' @param ylab Y-axis label.
 #' @param minnbubble Minimum number of unique x values below which extra space
-#' is added to horizontal axis (to make plot look better). Default = 8.
+#' is added to horizontal axis (to make plot look better). Default = 3.
 #' @param xlim Optional limits on x-range.
 #' @param ylim Optional limits on y-range.
 #' @param axis1 Show the horizontal axis on plot? Option allows turning off for

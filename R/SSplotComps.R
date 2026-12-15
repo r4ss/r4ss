@@ -108,7 +108,7 @@
 #' @param andre_oma Outer margins passed to Andre's multi-panel conditional
 #' age-at-length plots.
 #' @param andrerows Number of rows of Andre's conditional age-at-length plots
-#' within each page. Default=3.
+#' within each page. Default=4.
 #' @param fixdims fix the dimensions at maxrows by maxcols or resize based on
 #' number of years of data
 #' @param fixdims2 fix the dimensions at maxrows by maxcols in aggregate plots

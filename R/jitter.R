@@ -269,6 +269,7 @@ jitter <- function(
 #' Kathryn L. Doering, Kiva L. Oken
 #'
 #' @return Negative log-likelihood of one jittered model
+#' @importFrom methods is
 #'
 iterate_jitter <- function(
   i,

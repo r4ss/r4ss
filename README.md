@@ -27,8 +27,7 @@ the output files being analyzed.*
 
 ## Installation
 
-There is a CRAN version of r4ss but it is out of date 
-(last updated in May 2022). Installing directly from github via either the 
+Installing directly from github via either the 
 {pak} package or {remotes} will get the most recent main branch which should 
 always work with the latest version of Stock Synthesis (as well as many older 
 versions). Sometimes one or the other of these installations doesn't work, in
@@ -54,20 +53,20 @@ Once you have installed the r4ss package, it can be loaded using:
 library(r4ss)
 ```
 
-To get notifications about r4ss, you can watch this GitHub project or
-follow issues and discussions in the [Stock Synthesis GitHub repository](https://github.com/nmfs-ost/ss3-source-code).
-Additionally, you can follow messages on the [forums on Stock Synthesis
-VLab](https://vlab.noaa.gov/web/stock-synthesis/public-forums), however, 
-most communications about Stock Synthesis are distributed via GitHub rather than VLab. 
-Note that to subscribe to the Stock Synthesis VLab forums, an account is
-required, but those without an account may still view and post forum
-messages.
+Note that the r4ss package is no longer maintained on CRAN and the most
+current version is found on GitHub.
 
-The r4ss website <https://r4ss.github.io/r4ss> includes a vignette explaining 
-the use of common functions and 
-[example r4ss plots](https://r4ss.github.io/r4ss/BigSkate) from a 2019 
-Big Skate stock assessment for the U.S. West Coast 
-(which used SS version 3.30.13.02 and r4ss version 1.39.0). 
+To get notifications about r4ss releases, you can follow messages on the [SS3
+forum](https://groups.google.com/g/ss3-forum) and conversations on [GitHub
+issues](<https://github.com/r4ss/r4ss/issues>).
+
+The [r4ss website](https://r4ss.github.io/r4ss) includes a vignette providing an
+[introduction to
+r4ss](https://r4ss.github.io/r4ss/articles/r4ss-intro-vignette.html)
+demonstrating the general workflow, as well as [example
+results](https://r4ss.github.io/r4ss/BigSkate) from a 2019 Big Skate stock
+assessment for the U.S. West Coast (which used SS version 3.30.13.02 and r4ss
+version 1.39.0).
 
 ## Citing r4ss
 
