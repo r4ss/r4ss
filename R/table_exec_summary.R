@@ -16,8 +16,8 @@
 #' @param fleetnames String of fleet names. Default is NULL which will use the
 #'   the model fleet names.
 #' @param so_units A single character object specifying the unit of measurement
-#'   that spawning output is reported in. The default is 
-#'   `replist[["SpawnOutputLabel"]]` which may be specified by the user when 
+#'   that spawning output is reported in. The default is
+#'   `replist[["SpawnOutputLabel"]]` which may be specified by the user when
 #'   running [SS_output()] or a default value from that function.
 #' @param endyr Optional input to choose a different ending year for tables,
 #'   which could be useful for catch-only updates. The default is `NULL`, which
