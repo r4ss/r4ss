@@ -65,7 +65,7 @@
                         <h4 data-toc-skip class="author">Ian G. Taylor
 and Kathryn L. Doering</h4>
             
-            <h4 data-toc-skip class="date">2026-11-19</h4>
+            <h4 data-toc-skip class="date">2026-12-15</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/r4ss/r4ss/blob/main/vignettes/r4ss-intro-vignette.Rmd" class="external-link"><code>vignettes/r4ss-intro-vignette.Rmd</code></a></small>
       <div class="d-none name"><code>r4ss-intro-vignette.Rmd</code></div>
@@ -74,21 +74,23 @@ and Kathryn L. Doering</h4>
     
     
 <p><strong>r4ss</strong> is an R package containing functions related to
-the <a href="https://vlab.noaa.gov/web/stock-synthesis" class="external-link">Stock Synthesis
-fisheries stock assessment modeling framework</a>. This vignette covers
-installing the package and an overview of functions.</p>
+the <a href="https://nmfs-ost.github.io/ss3-website/" class="external-link">Stock
+Synthesis</a> fisheries stock assessment modeling framework. This
+vignette covers installing the package and an overview of functions.</p>
 <div class="section level2">
 <h2 id="installing-the-r4ss-r-package">Installing the r4ss R package<a class="anchor" aria-label="anchor" href="#installing-the-r4ss-r-package"></a>
 </h2>
 <div class="section level3">
 <h3 id="basic-installation">Basic installation<a class="anchor" aria-label="anchor" href="#basic-installation"></a>
 </h3>
-<p>The package can be run on OS X, Windows, or Linux. The CRAN version
-of r4ss is not as regularly updated and therefore may be out of date.
-Instead, it is recommended to install from GitHub:</p>
+<p>The package can be run on OS X, Windows, or Linux. It can be
+installed from GitHub using <code>remotes::install_github</code> or
+<code><a href="https://pak.r-lib.org/reference/pkg_install.html" class="external-link">pak::pkg_install</a></code>:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("pak") # if needed</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pkg_install.html" class="external-link">pkg_install</a></span><span class="op">(</span><span class="st">"r4ss/r4ss"</span><span class="op">)</span></span></code></pre></div>
+<p>Note that the r4ss package is no longer maintained on CRAN and the
+most current version is found on GitHub.</p>
 </div>
 <div class="section level3">
 <h3 id="loading-the-package-and-reading-help-pages">Loading the package and reading help pages<a class="anchor" aria-label="anchor" href="#loading-the-package-and-reading-help-pages"></a>
@@ -111,7 +113,7 @@ such as when a recent change to the package causes something to fail, or
 a development version of the package that isn’t in the <code>main</code>
 branch yet, such as to test upcoming features.</p>
 <p>To install alternative versions of r4ss, provide a reference to the
-<code>install_github</code>, such as</p>
+<code>pkg_install</code> function, such as</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pkg_install.html" class="external-link">pkg_install</a></span><span class="op">(</span><span class="st">"r4ss/r4ss@1.46.1"</span><span class="op">)</span> <span class="co"># install r4ss version 1.46.1</span></span></code></pre></div>
 <p>where the <code>ref</code> input can be a release number, the name of
@@ -194,8 +196,8 @@ possible.</p>
 <span><span class="va">mod_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"simple_small"</span><span class="op">)</span>, package <span class="op">=</span> <span class="st">"r4ss"</span><span class="op">)</span></span>
 <span><span class="co"># create a new directory to put a new, modified version of the model</span></span>
 <span><span class="va">new_mod_path</span> <span class="op">&lt;-</span> <span class="st">"simple_new"</span></span></code></pre></div>
-<p>Use the r4ss utility function to copy over the model files from
-<code>mod_path</code> to <code>new_mod_path</code>:</p>
+<p>Use the <code>copy_SS_inputs</code> utility function to copy over the
+model files from <code>mod_path</code> to <code>new_mod_path</code>:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/copy_SS_inputs.html">copy_SS_inputs</a></span><span class="op">(</span>dir.old <span class="op">=</span> <span class="va">mod_path</span>, dir.new <span class="op">=</span> <span class="va">new_mod_path</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> copying files from /home/runner/work/_temp/Library/r4ss/extdata/simple_small to simple_new</span></span>
@@ -580,7 +582,7 @@ make a copy of the model to avoid changing the original model files</p>
 <span><span class="va">example_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"simple_small"</span>, package <span class="op">=</span> <span class="st">"r4ss"</span><span class="op">)</span></span>
 <span><span class="co"># copy model input files</span></span>
 <span><span class="fu"><a href="../reference/copy_SS_inputs.html">copy_SS_inputs</a></span><span class="op">(</span>dir.old <span class="op">=</span> <span class="va">example_path</span>, dir.new <span class="op">=</span> <span class="va">mod_path</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> copying files from /home/runner/work/_temp/Library/r4ss/extdata/simple_small to /tmp/RtmpBg85wY/simple_mod</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> copying files from /home/runner/work/_temp/Library/r4ss/extdata/simple_small to /tmp/RtmpVeCR1t/simple_mod</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> copying complete</span></span>
 <span><span class="co"># copy over the Report file to provide information about the last run</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.copy</a></span><span class="op">(</span></span>

@@ -126,9 +126,9 @@ explicitly available in control file and used only if
 
 
 <dt id="arg-n-areas">N_areas<a class="anchor" aria-label="anchor" href="#arg-n-areas"></a></dt>
-<dd><p>number of spatial areas in the model. Default = 1. This
-information is not explicitly available in control file and used only if
-<code>use_datlist = FALSE</code>.</p></dd>
+<dd><p>number of spatial areas in the model. Default = NULL. This
+information is not explicitly available in control file and must be supplied
+if <code>use_datlist = FALSE</code>.</p></dd>
 
 
 <dt id="arg-nages">Nages<a class="anchor" aria-label="anchor" href="#arg-nages"></a></dt>
@@ -171,7 +171,7 @@ explicitly available in control file and used only if
 
 
 <dt id="arg-n-tag-groups">N_tag_groups<a class="anchor" aria-label="anchor" href="#arg-n-tag-groups"></a></dt>
-<dd><p>number of tag release group. Default = NA. This
+<dd><p>number of tag release group. Default = NULL. This
 information is not explicitly available in control file and used only if
 <code>use_datlist = FALSE</code>. This information is only required if custom tag
 parameters is enabled (TG_custom=1).</p></dd>
@@ -217,7 +217,8 @@ control file comments. Used only in control file 3.30 syntax if
 
 <dt id="arg-n-dirichlet-parms">N_dirichlet_parms<a class="anchor" aria-label="anchor" href="#arg-n-dirichlet-parms"></a></dt>
 <dd><p>Integer value of the number of Dirichlet-Multinomial
-parameters. Defaults to 0. Used only in control file 3.30 syntax if
+parameters. Defaults to NULL. When <code>use_datlist = TRUE</code>, the number is
+inferred from the data file. Used only in control file 3.30 syntax if
 <code>use_datlist = FALSE</code>.</p></dd>
 
 

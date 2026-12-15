@@ -46,7 +46,7 @@ SSgetoutput(
 
 - forecast:
 
-  Choice to read or not read forecast quantities. Default=FALSE.
+  Choice to read or not read forecast quantities. Default=TRUE.
 
 - verbose:
 

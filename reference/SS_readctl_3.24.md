@@ -54,8 +54,8 @@ SS_readctl_3.24(
 
 - N_areas:
 
-  number of spatial areas in the model. Default = 1. This information is
-  not explicitly available in control file and used only if
+  number of spatial areas in the model. Default = NULL. This information
+  is not explicitly available in control file and must be supplied if
   `use_datlist = FALSE`.
 
 - Nages:
@@ -95,7 +95,7 @@ SS_readctl_3.24(
 
 - N_tag_groups:
 
-  number of tag release group. Default = NA. This information is not
+  number of tag release group. Default = NULL. This information is not
   explicitly available in control file and used only if
   `use_datlist = FALSE`. This information is only required if custom tag
   parameters is enabled (TG_custom=1).

@@ -64,7 +64,7 @@ SSsummarize(
 - selsex:
 
   Vector of sexes (1 and/or 2) for which selectivity will be summarized.
-  NULL=all sexes. Default=NULL.
+  NULL=all sexes. Default=1.
 
 - SpawnOutputUnits:
 

@@ -41,7 +41,7 @@ SS_splitdat(
 
 - inname:
 
-  File name of input data file to be split. Default="Data.SS_New".
+  File name of input data file to be split. Default="data.ss_new".
 
 - outpattern:
 

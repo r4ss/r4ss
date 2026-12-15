@@ -1,23 +1,26 @@
 # Introduction to r4ss
 
 **r4ss** is an R package containing functions related to the [Stock
-Synthesis fisheries stock assessment modeling
-framework](https://vlab.noaa.gov/web/stock-synthesis). This vignette
-covers installing the package and an overview of functions.
+Synthesis](https://nmfs-ost.github.io/ss3-website/) fisheries stock
+assessment modeling framework. This vignette covers installing the
+package and an overview of functions.
 
 ## Installing the r4ss R package
 
 ### Basic installation
 
-The package can be run on OS X, Windows, or Linux. The CRAN version of
-r4ss is not as regularly updated and therefore may be out of date.
-Instead, it is recommended to install from GitHub:
+The package can be run on OS X, Windows, or Linux. It can be installed
+from GitHub using `remotes::install_github` or
+[`pak::pkg_install`](https://pak.r-lib.org/reference/pkg_install.html):
 
 ``` r
 
 # install.packages("pak") # if needed
 pak::pkg_install("r4ss/r4ss")
 ```
+
+Note that the r4ss package is no longer maintained on CRAN and the most
+current version is found on GitHub.
 
 ### Loading the package and reading help pages
 
@@ -46,7 +49,7 @@ development version of the package that isn’t in the `main` branch yet,
 such as to test upcoming features.
 
 To install alternative versions of r4ss, provide a reference to the
-`install_github`, such as
+`pkg_install` function, such as
 
 ``` r
 
@@ -157,8 +160,8 @@ mod_path <- system.file(file.path("extdata", "simple_small"), package = "r4ss")
 new_mod_path <- "simple_new"
 ```
 
-Use the r4ss utility function to copy over the model files from
-`mod_path` to `new_mod_path`:
+Use the `copy_SS_inputs` utility function to copy over the model files
+from `mod_path` to `new_mod_path`:
 
 ``` r
 
@@ -626,7 +629,7 @@ mod_path <- file.path(tempdir(), "simple_mod")
 example_path <- system.file("extdata", "simple_small", package = "r4ss")
 # copy model input files
 copy_SS_inputs(dir.old = example_path, dir.new = mod_path)
-#> ℹ copying files from /home/runner/work/_temp/Library/r4ss/extdata/simple_small to /tmp/RtmpBg85wY/simple_mod
+#> ℹ copying files from /home/runner/work/_temp/Library/r4ss/extdata/simple_small to /tmp/RtmpVeCR1t/simple_mod
 #> ✔ copying complete
 # copy over the Report file to provide information about the last run
 file.copy(

@@ -161,7 +161,7 @@ SSplotSpawnrecruit(
 
   minimum recruitment deviation for label to be added so only extreme
   devs are labeled (labels are added to first and last years as well).
-  Default=0.7.
+  Default=0.5.
 
 - relative:
 

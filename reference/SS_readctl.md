@@ -73,8 +73,8 @@ SS_readctl(
 
 - N_areas:
 
-  number of spatial areas in the model. Default = 1. This information is
-  not explicitly available in control file and used only if
+  number of spatial areas in the model. Default = NULL. This information
+  is not explicitly available in control file and must be supplied if
   `use_datlist = FALSE`.
 
 - Nages:
@@ -116,7 +116,7 @@ SS_readctl(
 
 - N_tag_groups:
 
-  number of tag release group. Default = NA. This information is not
+  number of tag release group. Default = NULL. This information is not
   explicitly available in control file and used only if
   `use_datlist = FALSE`. This information is only required if custom tag
   parameters is enabled (TG_custom=1).
@@ -162,7 +162,8 @@ SS_readctl(
 - N_dirichlet_parms:
 
   Integer value of the number of Dirichlet-Multinomial parameters.
-  Defaults to 0. Used only in control file 3.30 syntax if
+  Defaults to NULL. When `use_datlist = TRUE`, the number is inferred
+  from the data file. Used only in control file 3.30 syntax if
   `use_datlist = FALSE`.
 
 - ptype:

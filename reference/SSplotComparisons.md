@@ -177,9 +177,9 @@ SSplotComparisons(
 
 - indexUncertainty:
 
-  Show uncertainty intervals on index data? Default=FALSE because if
-  models have any extra standard deviations added, these intervals may
-  differ across models.
+  Show uncertainty intervals on index data? Default=TRUE. If models have
+  any extra standard deviations added, these intervals may differ across
+  models.
 
 - indexQlabel:
 

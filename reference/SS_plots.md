@@ -498,7 +498,8 @@ SS_plots(
 
 - catchasnumbers:
 
-  Is catch input in numbers instead of biomass? Default=FALSE.
+  Is catch input in numbers instead of biomass? Default=NULL, which lets
+  the function determine it automatically.
 
 - catchbars:
 

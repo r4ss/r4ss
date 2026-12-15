@@ -50,8 +50,8 @@ table_exec_summary(
 - so_units:
 
   A single character object specifying the unit of measurement that
-  spawning output is reported in. The default is "millions of eggs".
-  This text will be used in the table captions. If fecundity is equal to
+  spawning output is reported in. The default is "biomass (mt)". This
+  text will be used in the table captions. If fecundity is equal to
   weight-at-length, then the units are hard-wired to `"mt"` regardless
   of what is used within this argument.
 

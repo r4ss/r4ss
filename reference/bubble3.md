@@ -115,7 +115,7 @@ bubble3(
 - minnbubble:
 
   Minimum number of unique x values below which extra space is added to
-  horizontal axis (to make plot look better). Default = 8.
+  horizontal axis (to make plot look better). Default = 3.
 
 - xlim:
 

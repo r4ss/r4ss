@@ -399,7 +399,7 @@ SSplotComps(
 - andrerows:
 
   Number of rows of Andre's conditional age-at-length plots within each
-  page. Default=3.
+  page. Default=4.
 
 - fixdims:
 
