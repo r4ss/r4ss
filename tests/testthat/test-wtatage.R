@@ -66,7 +66,11 @@ test_that("legacy weight-at-age headers with no observations return NULL", {
   writeLines(c("0 # number of observations", "20 # maximum age"), path)
   expect_null(SS_readwtatage(path, verbose = FALSE))
   writeLines(
-    c("1 # number of observations", "2 # maximum age", "2000 1 1 1 1 1 0.1 0.2 0.3"),
+    c(
+      "1 # number of observations",
+      "2 # maximum age",
+      "2000 1 1 1 1 1 0.1 0.2 0.3"
+    ),
     path
   )
   result <- SS_readwtatage(path, verbose = FALSE)
