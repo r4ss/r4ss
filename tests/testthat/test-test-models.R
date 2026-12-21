@@ -11,7 +11,7 @@ if (has_exe) {
   copied <- if (nzchar(packaged)) {
     file.copy(packaged, models_path, recursive = TRUE)
   } else {
-    download_models(dir = models_path, branch = "236171c9bc084a4e380731ca446fc9220f5c8a46")
+    download_models(dir = models_path)
   }
   if (!isTRUE(copied)) {
     stop("Could not stage the SS3 test models.")

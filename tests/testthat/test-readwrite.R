@@ -283,10 +283,7 @@ test_that("echo-only folders retain their weight-at-age input when copied", {
 
 test_that("SS_read works with a raw github URL", {
   skip_if_offline(host = "github.com")
-  url <- paste0(
-    "https://raw.githubusercontent.com/nmfs-ost/ss3-test-models/",
-    "236171c9bc084a4e380731ca446fc9220f5c8a46/models/Simple"
-  )
+  url <- "https://raw.githubusercontent.com/nmfs-ost/ss3-test-models/main/models/Simple"
   list_objs <- SS_read(
     dir = url
   )

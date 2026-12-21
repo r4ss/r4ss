@@ -80,14 +80,6 @@ very complete) log of changes to r4ss, starting with r4ss v1.24.0 from
 2014. The list of commits at <https://github.com/r4ss/r4ss/commits/main>
 provides a much more detailed list.
 
-For maintenance comparisons, the extra-tests workflow pins
-[SS3 v3.30.26](https://github.com/nmfs-ost/ss3-source-code/releases/tag/v3.30.26)
-and [a test-model revision](https://github.com/nmfs-ost/ss3-test-models/tree/236171c9bc084a4e380731ca446fc9220f5c8a46/models).
-This is a comparison baseline, not a certification of the final SS3/r4ss pair.
-Before labeling a release as the final supported pair, record both tags and
-the executable checksums, then compare model estimates and report outputs
-on each platform you intend to list as verified.
-
 ## Contributing to r4ss
 
 Interested in contributing to r4ss? We recognize contributions come in

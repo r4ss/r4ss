@@ -1,17 +1,3 @@
-# r4ss (development)
-
-* `SS_write()` checks required inputs and destination conflicts, stages files before replacing existing inputs, and honors `overwrite` for parameter files.
-* `run()` uses the executable's exit status. `retro()` leaves skipped runs unchanged and no longer accepts a stale or failed report as the result of a rerun.
-* `SSgetoutput()` preserves separate results for models with a shared file key and rejects ambiguous explicit names.
-* `profile()` skips completed runs before editing their folders, keeps failed runs for diagnosis, and saves only outputs from successful reruns.
-* SS3 3.30 data readers and writers reject unsupported morph composition rather than misreading or dropping observations. Forecast files with explicit group-zero assignments round-trip without an allocation fraction table.
-* Forecast implementation-error parameters now start after the model end year. `SS_output()` reports warning and note counts separately, explains when `DEFINITIONS` is required, and can use the original data file for older Dirichlet-Multinomial reports without a data echo.
-* Weight-at-age files without a final newline remain readable, required weight-at-age and parameter inputs are checked by `SS_read()`, and copying echo-only inputs preserves `wtatage.ss_new`.
-* `get_ss3_exe()` resolves exact release tags, keeps existing binaries if a download fails, and does not change model-directory permissions.
-* `jitter()` and `tune_comps()` no longer consume stale reports after a failed rerun. Jitters retain their requested run numbers when archiving output.
-* The relative spawning output time-series plot uses Stock Synthesis's reported biomass ratios, with estimates and intervals aligned to the spawning season.
-* The extra-test workflow pins the SS3 v3.30.26 comparison binary and external model fixtures. Checkouts without an executable skip the external model suite before downloading fixtures.
-
 # r4ss 1.56.0 (August 2026)
 
 * Improve `retro()`: several quantities now automatically adjusted, including the end year of main recruitment deviations, the bias adjustment settings, removing blocks which occur after the retro year, and year ranges in forecast file for forecast and benchmark calculations. See #1087 for details.
