@@ -51,10 +51,19 @@ SS_readwtatage <- function(file = "wtatage.ss", verbose = TRUE) {
     fill = TRUE
   )
 
-  # if file only has one line, it may have been created during an MCMC run
-  if (nrow(wtatagelines) == 1) {
+  # SS 3.24 has two header rows: observation count and maximum age.
+  legacy_header_only <-
+    nrow(wtatagelines) == 2 &&
+    ncol(wtatagelines) == 1 &&
+    is.numeric(wtatagelines[[1]]) &&
+    all(
+      is.finite(wtatagelines[[1]]) &
+        wtatagelines[[1]] >= 0 &
+        wtatagelines[[1]] == floor(wtatagelines[[1]])
+    )
+  if (nrow(wtatagelines) == 1 || legacy_header_only) {
     if (verbose) {
-      cli::cli_alert_info("wtatage file only contains one line: {file}")
+      cli::cli_alert_info("Weight-at-age file contains only a header: {file}")
     }
     return(NULL)
   }

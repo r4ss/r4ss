@@ -97,6 +97,34 @@ test_that("SS_output explains custom reports without DEFINITIONS", {
   )
 })
 
+test_that("legacy Dirichlet-Multinomial output falls back from a header-only echo", {
+  root <- file.path(example_path, "simple_small")
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  stopifnot(all(file.copy(
+    file.path(root, c("starter.ss", "CompReport.sso")),
+    path
+  )))
+
+  # Trigger the legacy parser using a report without composition control tables.
+  report <- readLines(file.path(root, "Report.sso"))
+  report <- sub("^(Length|Age)_comp_error_controls$", "OMITTED", report)
+  report <- sub("^(1 )NatM_uniform_Fem_GP_1 ", "\\1ln(DM_theta)_1 ", report)
+  writeLines(report, file.path(path, "Report.sso"))
+  dat <- SS_readdat(file.path(root, "data.ss"), verbose = FALSE)
+  dat[["len_info"]][1, c("CompError", "ParmSelect")] <- 1
+  SS_writedat(dat, file.path(path, "data.ss"), verbose = FALSE)
+  writeLines("# Header only", file.path(path, "data_echo.ss_new"))
+
+  expect_warning(
+    result <- SS_output(path, warn = FALSE, covar = FALSE, verbose = FALSE),
+    "Data file appears to be empty or incomplete"
+  )
+  expect_equal(result[["len_data_info"]][["CompError"]][1], 1)
+  expect_true(any(is.finite(result[["lendbase"]][["Nsamp_DM"]])))
+})
+
 test_that("SS_output() generates warning when MCMC folder is missing", {
   expect_warning(SS_output(
     dir = file.path(example_path, "simple_small"),

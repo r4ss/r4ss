@@ -2938,7 +2938,15 @@ consider increasing 'aalmaxbinrange' to designate some of these data as conditio
           )
         }
         datname <- get_dat_new_name(dir)
-        if (is.na(datname) || file_is_empty(file.path(dir, datname))) {
+        datfile <- NULL
+        if (!is.na(datname) && !file_is_empty(file.path(dir, datname))) {
+          datfile <- SS_readdat(
+            file.path(dir, datname),
+            version = "3.30",
+            verbose = verbose
+          )
+        }
+        if (is.null(datfile)) {
           starter_path <- file.path(dir, "starter.ss")
           if (file_is_empty(starter_path)) {
             cli::cli_abort(
@@ -2950,15 +2958,20 @@ consider increasing 'aalmaxbinrange' to designate some of these data as conditio
           ]]
           if (file_is_empty(file.path(dir, datname))) {
             cli::cli_abort(
-              "Dirichlet-Multinomial output requires the original data file {.file {datname}} named in starter.ss because the data echo is missing or empty."
+              "Dirichlet-Multinomial output requires the original data file {.file {datname}} named in starter.ss because the data echo is missing or incomplete."
+            )
+          }
+          datfile <- SS_readdat(
+            file.path(dir, datname),
+            version = "3.30",
+            verbose = verbose
+          )
+          if (is.null(datfile)) {
+            cli::cli_abort(
+              "The original data file {.file {datname}} is incomplete. Dirichlet-Multinomial output requires a complete data file."
             )
           }
         }
-        datfile <- SS_readdat(
-          file.path(dir, datname),
-          version = "3.30",
-          verbose = verbose
-        )
 
         age_data_info <- datfile[["age_info"]]
         len_data_info <- datfile[["len_info"]]
