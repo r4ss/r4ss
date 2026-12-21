@@ -1,270 +1,81 @@
 #' Download the Stock Synthesis (SS3) executable
 #'
-#' Downloads the SS3 executable according to specified version and the user
-#' operating system.
+#' Downloads the safe SS3 binary for the operating system from a GitHub release.
+#' A failed download does not replace an existing executable.
 #'
-#' @param dir The directory that you would like the executable downloaded to.
-#' @param version A character string of the executable version tag to download
-#' (e.g.'v3.30.20' or 'v3.30.18'). A list of tags is available at
-#' https://github.com/nmfs-ost/ss3-source-code/tags
-#' @return A string of the file path to the downloaded executable
+#' @param dir Existing directory to download the executable to.
+#' @param version GitHub release tag (e.g. `"v3.30.26"`), or `NULL` for the
+#' latest release. Pin a tag for reproducible assessments.
+#' @return Invisibly, the path to the downloaded executable.
 #' @author Elizabeth F. Gugliotti
 #' @export
 #' @import gh
+#' @details If your platform is not supported or you cannot use the GitHub API,
+#' download the appropriate asset manually from the
+#' [SS3 releases page](https://github.com/nmfs-ost/ss3-source-code/releases).
 #' @examples
 #' \dontrun{
 #' get_ss3_exe()
-#' get_ss3_exe(version = "v3.30.18")
+#' get_ss3_exe(version = "v3.30.26")
 #' }
-#' @description The `get_ss3_exe()` function uses the \pkg{gh} package to get either
-#' the latest release (if version = NULL) or the specified version of the Stock
-#' Synthesis executable for the appropriate operating system to the directory `dir`.
-#' To view the version tags available go to
-#' https://github.com/nmfs-ost/ss3-source-code/tags
-
 get_ss3_exe <- function(dir = getwd(), version = NULL) {
   if (!dir.exists(dir)) {
-    stop("Directory doesn't exist: ", dir)
+    cli::cli_abort("Directory does not exist: {.path {dir}}.")
+  }
+  if (!is.null(version) &&
+      (!is.character(version) || length(version) != 1L || is.na(version) || !nzchar(version))) {
+    cli::cli_abort("{.arg version} must be a single non-empty release tag or NULL.")
+  }
+
+  windows <- .Platform[["OS.type"]] == "windows"
+  os <- R.version[["os"]]
+  arch <- R.version[["arch"]]
+  assets <- if (windows && .Platform[["r_arch"]] != "x32") {
+    c("ss3_win.exe", "ss_win.exe")
+  } else if (startsWith(os, "darwin") && arch == "aarch64") {
+    c("ss3_osx_arm64", "ss_osx_arm64")
+  } else if (startsWith(os, "darwin") && arch == "x86_64") {
+    c("ss3_osx", "ss_osx")
+  } else if (os == "linux-gnu" && arch == "x86_64") {
+    c("ss3_linux", "ss_linux")
+  } else {
+    cli::cli_abort("No SS3 binary is supported for {.val {paste(os, arch)}}.")
   }
 
   token <- Sys.getenv("GITHUB_PAT")
   if (!nzchar(token)) {
     token <- NA_character_
   }
-
-  # Get latest release if version not specified
-  if (is.null(version)) {
-    latest_release <- gh::gh(
-      "GET /repos/nmfs-ost/ss3-source-code/releases/latest",
-      page = 1,
-      .token = token
-    )
-    tag <- latest_release[["tag_name"]]
+  release <- if (is.null(version)) {
+    gh::gh("GET /repos/nmfs-ost/ss3-source-code/releases/latest", .token = token)
   } else {
-    # Otherwise get specified version
-    all_tags <- gh::gh(
-      "GET /repos/nmfs-ost/ss3-source-code/tags",
-      .token = token
-    )
-    df_tags <- as.data.frame(do.call(rbind, all_tags))
-    tags <- unlist(df_tags[["name"]])
-
-    if (!version %in% tags) {
-      warning(
-        "The version tag that you entered is invalid or not in the right format ",
-        "please go to https://github.com/nmfs-ost/ss3-source-code/tags ",
-        "to get a correct version tag or version tag format"
-      )
-    } else {
-      tag <- version
-    }
+    gh::gh("GET /repos/nmfs-ost/ss3-source-code/releases/tags/{tag}", tag = version, .token = token)
   }
-
-  if (.Platform[["OS.type"]] == "windows") {
-    if (.Platform[["r_arch"]] == "x32") {
-      # nocov start
-      warning(
-        "Stock Synthesis binary is not available for 32-bit ",
-        .Platform[["OS.type"]],
-        "."
-      )
-    } else {
-      url <- paste0(
-        "https://github.com/nmfs-ost/ss3-source-code/releases/download/",
-        tag,
-        "/ss3_win.exe"
-      )
-      # try the download
-      first_try <- tryCatch.W.E(
-        utils::download.file(
-          url,
-          destfile = file.path(dir, "ss3.exe"),
-          mode = "wb"
-        )
-      )
-      # deal with potential SSL connect error (probably only NOAA computers)
-      if (
-        !is.null(first_try[["warning"]]) &&
-          grepl("SSL connect error", first_try[["warning"]])
-      ) {
-        stop(
-          "SSL connect error. Try changing the following settings:\n",
-          "  1. Run write('CURL_SSL_BACKEND=openssl', file = '~/.Renviron', append = TRUE) in your R session\n",
-          "  2. Restart your R session\n",
-          "  3. Run curl::curl_version()[['ssl_version']] and confirm the result has parentheses around 'OpenSSL/x.x.x', not 'Schannel'.\n",
-          "  4. Try r4ss::get_ss3_exe() again."
-        )
-      }
-      # deal with missing file at URL by trying older "ss" instead of "ss3"
-      if (
-        !is.null(first_try[["warning"]]) &&
-          grepl("404 Not Found", first_try[["warning"]])
-      ) {
-        url2 <- gsub("ss3_win", "ss_win", url)
-        second_try <- tryCatch.W.E(
-          utils::download.file(
-            url2,
-            destfile = file.path(dir, "ss3.exe"),
-            mode = "wb"
-          )
-        )
-        # if file is still missing, stop with an error
-        if (
-          !is.null(second_try[["warning"]]) &&
-            grepl("404 Not Found", second_try[["warning"]])
-        ) {
-          stop(
-            "The function can't find an executable at ",
-            url,
-            " or ",
-            url2,
-            ". Please check that link in your browser and ",
-            "consider posting an issue with information on the failure and ",
-            "your computer setup to https://github.com/r4ss/r4ss/issues"
-          )
-        }
-      }
-
-      download_location <- file.path(dir, "ss3.exe")
-      if (file.exists(download_location)) {
-        message(paste0(
-          "The stock synthesis executable for Windows ",
-          tag,
-          " was downloaded to: ",
-          download_location
-        ))
-      } else {
-        print(first_try)
-        stop(
-          "The function is failing. ",
-          "Consider posting an issue with information on the failure and ",
-          "your computer setup to https://github.com/r4ss/r4ss/issues"
-        )
-      }
-    }
-  } else {
-    if (
-      substr(R.version[["os"]], 1, 6) == "darwin" &&
-        R.version[["arch"]] == "aarch64"
-    ) {
-      url <- paste0(
-        "https://github.com/nmfs-ost/ss3-source-code/releases/download/",
-        tag,
-        "/ss3_osx_arm64"
-      )
-      try_arm64 <- tryCatch(
-        suppressWarnings(utils::download.file(
-          url,
-          destfile = file.path(dir, "ss3"),
-          mode = "wb"
-        )),
-        error = function(e) {
-          "ss3 executable not available for macOS arm64 architecture
-            computers for versions prior to v.3.30.22.1"
-        }
-      )
-
-      if (
-        try_arm64 ==
-          "ss3 executable not available for macOS arm64 architecture computers for
-        versions prior to v.3.30.22.1"
-      ) {
-        print(try_arm64)
-      } else {
-        Sys.chmod(paths = file.path(dir, "ss3"), mode = "0700")
-        download_location <- file.path(dir, "ss3")
-        message(paste0(
-          "The stock synthesis executable for Mac ",
-          tag,
-          " was downloaded to: ",
-          download_location
-        ))
-      }
-    } else {
-      if (
-        substr(R.version[["os"]], 1, 6) == "darwin" &&
-          R.version[["arch"]] == "x86_64"
-      ) {
-        url <- paste0(
-          "https://github.com/nmfs-ost/ss3-source-code/releases/download/",
-          tag,
-          "/ss3_osx"
-        )
-        try_ss <- tryCatch(
-          suppressWarnings(utils::download.file(
-            url,
-            destfile = file.path(dir, "ss3"),
-            mode = "wb"
-          )),
-          error = function(e) "ss3 name not right for this version, trying ss"
-        )
-
-        if (try_ss == "ss3 name not right for this version, trying ss") {
-          url <- paste0(
-            "https://github.com/nmfs-ost/ss3-source-code/releases/download/",
-            tag,
-            "/ss_osx"
-          )
-          utils::download.file(
-            url,
-            destfile = file.path(dir, "ss3"),
-            mode = "wb"
-          )
-        }
-        Sys.chmod(paths = file.path(dir, "ss3"), mode = "0700")
-        download_location <- file.path(dir, "ss3")
-        message(paste0(
-          "The stock synthesis executable for Mac ",
-          tag,
-          " was downloaded to: ",
-          download_location
-        ))
-      } else {
-        if (R.version[["os"]] == "linux-gnu") {
-          url <- paste0(
-            "https://github.com/nmfs-ost/ss3-source-code/releases/download/",
-            tag,
-            "/ss3_linux"
-          )
-          try_ss <- tryCatch(
-            suppressWarnings(utils::download.file(
-              url,
-              destfile = file.path(dir, "ss3"),
-              mode = "wb"
-            )),
-            error = function(e) "ss3 name not right for this version, trying ss"
-          )
-
-          if (try_ss == "ss3 name not right for this version, trying ss") {
-            url <- paste0(
-              "https://github.com/nmfs-ost/ss3-source-code/releases/download/",
-              tag,
-              "/ss_linux"
-            )
-            utils::download.file(
-              url,
-              destfile = file.path(dir, "ss3"),
-              mode = "wb"
-            )
-          }
-          Sys.chmod(paths = file.path(dir, "ss3"), mode = "0700")
-          Sys.chmod(paths = dir, mode = "0777")
-          download_location <- file.path(dir, "ss3")
-          message(paste0(
-            "The stock synthesis executable for Linux ",
-            tag,
-            " was downloaded to: ",
-            download_location
-          ))
-        } else {
-          stop(
-            "The Stock Synthesis executable is not available for ",
-            R.version[["os"]],
-            "."
-          ) # nocov end
-        }
-      }
-    }
+  tag <- release[["tag_name"]]
+  available <- setNames(release[["assets"]], vapply(release[["assets"]], `[[`, character(1), "name"))
+  selected <- intersect(assets, names(available))
+  if (!length(selected)) {
+    cli::cli_abort("SS3 release {.val {tag}} lacks a compatible asset. Expected: {.file {assets}}.")
   }
-  return(invisible(download_location))
+  asset <- available[[selected[1]]]
+  target <- file.path(dir, if (windows) "ss3.exe" else "ss3")
+  if (dir.exists(target)) {
+    cli::cli_abort("Cannot replace a directory with the SS3 binary: {.path {target}}.")
+  }
+  staged <- tempfile("ss3-download-", tmpdir = dir)
+  on.exit(unlink(staged), add = TRUE)
+  status <- utils::download.file(asset[["browser_download_url"]], staged, mode = "wb", quiet = TRUE)
+  size <- file.info(staged)[["size"]]
+  if (!identical(as.integer(status), 0L) ||
+      !isTRUE(size > 0 && size == asset[["size"]])) {
+    cli::cli_abort("The downloaded SS3 asset is incomplete: {.file {asset[['name']]}}.")
+  }
+  if (!windows && !Sys.chmod(staged, mode = "0755")) {
+    cli::cli_abort("Could not make the SS3 binary executable: {.path {staged}}.")
+  }
+  if (!file.rename(staged, target)) {
+    cli::cli_abort("Could not install the SS3 binary at {.path {target}}.")
+  }
+  cli::cli_alert_success("Downloaded SS3 {tag} to {.path {target}}.")
+  invisible(target)
 }

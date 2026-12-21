@@ -46,8 +46,7 @@ the following input files:
 \item forecast
 \item wtatage (may be absent if not required by the model and
 \code{read_wtatage = FALSE})
-\item par (will be NULL if not required by model or if control and par
-do not match)
+\item par (may be absent if the model does not require it)
 }
 }
 \description{
@@ -59,6 +58,10 @@ using all of the read functions to read in the
 starter, control, data, and forecast files and if requested, the
 weight-at-age file. The starter file is helpful because it provides names for
 the control and data files.
+}
+\details{
+Model inputs required by the starter or control file, including
+parameter and empirical weight-at-age files, must be readable.
 }
 \examples{
 # Read in the 'simple' example model stored in {r4ss}

@@ -44,5 +44,16 @@ test_that("Test comment column is created and blank lines are okay", {
   expect_equal(NROW(temp), 2, label = "Number of rows of data")
 })
 
+test_that("weight-at-age input does not require a final newline", {
+  original <- system.file("extdata", "simple_small", "wtatage.ss_new", package = "r4ss")
+  truncated <- tempfile()
+  on.exit(unlink(truncated), add = TRUE)
+  writeChar(paste(readLines(original), collapse = "\n"), truncated, eos = NULL)
+  expect_identical(
+    SS_readwtatage(truncated, verbose = FALSE),
+    SS_readwtatage(original, verbose = FALSE)
+  )
+})
+
 unlink(file.temp, recursive = TRUE)
 rm(file.temp)

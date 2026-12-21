@@ -230,6 +230,57 @@ test_that("SS_read warns when the .ss_new data file is missing", {
   expect_null(result)
 })
 
+test_that("SS_read rejects a missing required parameter file", {
+  root <- system.file("extdata", "simple_small", package = "r4ss")
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  files <- c("starter.ss", "data.ss", "control.ss", "forecast.ss")
+  stopifnot(all(file.copy(file.path(root, files), path)))
+  starter <- SS_readstarter(file.path(path, "starter.ss"), verbose = FALSE)
+  starter[["init_values_src"]] <- 1
+  SS_writestarter(starter, dir = path, overwrite = TRUE, verbose = FALSE)
+  expect_error(SS_read(path, verbose = FALSE), "model requires a .par file", fixed = TRUE)
+})
+
+test_that("morph composition cannot silently corrupt a data file", {
+  root <- system.file("extdata", "simple_small", package = "r4ss")
+  original <- file.path(root, "data.ss")
+  input <- tempfile()
+  on.exit(unlink(input), add = TRUE)
+  lines <- readLines(original)
+  i <- grep("morphcomp data", lines, fixed = TRUE)
+  lines[i] <- "1 # morphcomp data"
+  writeLines(append(lines, c("2 2 0.001", "2000 1 1 0 10 0.4 0.6",
+    "2001 1 1 0 10 0.5 0.5"), after = i), input)
+  expect_error(SS_readdat(input, verbose = FALSE), "Morph-composition data are not supported")
+  data <- SS_readdat(original, verbose = FALSE)
+  data[["morphcomp_data"]] <- 1
+  before <- readLines(input)
+  expect_error(SS_writedat(data, input, overwrite = TRUE, verbose = FALSE),
+    "Morph-composition data are not supported")
+  expect_identical(readLines(input), before)
+})
+
+test_that("echo-only folders retain their weight-at-age input when copied", {
+  root <- system.file("extdata", "simple_small", package = "r4ss")
+  folder <- tempfile()
+  dir.create(folder)
+  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
+  source <- file.path(folder, "input", "model")
+  dir.create(source, recursive = TRUE)
+  files <- c("starter.ss", "data.ss", "control.ss", "forecast.ss")
+  stopifnot(all(file.copy(file.path(root, files), file.path(source, paste0(files, "_new")))))
+  stopifnot(file.copy(file.path(root, "wtatage.ss_new"), source))
+  target <- file.path(folder, "output")
+  populate_multiple_folders(file.path(folder, "input"), target,
+    use_ss_new = TRUE, verbose = FALSE)
+  expect_identical(
+    readLines(file.path(target, "model", "wtatage.ss")),
+    readLines(file.path(source, "wtatage.ss_new"))
+  )
+})
+
 test_that("SS_read works with a raw github URL", {
   skip_if_offline(host = "github.com")
   url <- "https://raw.githubusercontent.com/nmfs-ost/ss3-test-models/main/models/Simple"

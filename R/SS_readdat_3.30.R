@@ -5,6 +5,8 @@
 #' for a wrapper function that calls either SS_readdat_3.24 or SS_readdat_3.30
 #' (and potentially additional functions in the future).
 #'
+#' @details Files with morph-composition observations are not supported. Use
+#' the original input file directly in Stock Synthesis.
 #'
 #' @inheritParams r4ss_params
 #' @param echoall Deprecated.
@@ -810,8 +812,8 @@ SS_readdat_3.30 <-
     ## Morphometrics composition data ----
     datlist[["morphcomp_data"]] <- get.val(dat, ind)
     if (datlist[["morphcomp_data"]]) {
-      cli::cli_warn(
-        "Morph comp data not yet supported by SS_readdat_3.30 Please post issue to https://github.com/r4ss/r4ss/issues or email ian.taylor@noaa.gov if you want this functionality added."
+      cli::cli_abort(
+        "Morph-composition data are not supported by {.fn SS_readdat_3.30}. Use the original input file directly in Stock Synthesis."
       )
     }
 

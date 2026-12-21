@@ -347,49 +347,24 @@ SS_html <- function(
             )
           }
         }
-        nwarn <- replist[["Nwarnings"]]
-        if (is.na(nwarn)) {
-          cat(
-            "<p><b>Warnings (from file warnings.sso):</b> NA</p>\n\n",
-            sep = "",
-            file = htmlfile,
-            append = TRUE
-          )
-        } else {
-          if (nwarn == 0) {
-            cat(
-              "<p><b>Warnings (from file warnings.sso):</b> None</p>\n\n",
-              sep = "",
-              file = htmlfile,
-              append = TRUE
-            )
+        counts <- c(
+          "Warnings" = replist[["Nwarnings"]],
+          "Notes" = replist[["Nnotes"]]
+        )
+        if (length(counts)) {
+          cat("<p>", paste0(names(counts), ": ", counts, collapse = "; "),
+            "</p>\n\n", sep = "", file = htmlfile, append = TRUE)
+        }
+        diagnostics <- replist[["warnings"]]
+        if (any(!is.na(diagnostics))) {
+          diagnostics <- gsub("&", "&amp;", diagnostics, fixed = TRUE)
+          diagnostics <- gsub("<", "&lt;", diagnostics, fixed = TRUE)
+          diagnostics <- gsub(">", "&gt;", diagnostics, fixed = TRUE)
+          if (length(diagnostics) > 20L) {
+            diagnostics <- c(head(diagnostics, 20L), "Additional lines are in warning.sso.")
           }
-          if (nwarn > 0) {
-            if (nwarn <= 20) {
-              cat(
-                "<p><b>Warnings (from file warnings.sso):</b></p>\n\n",
-                "<pre>\n",
-                sep = "",
-                file = htmlfile,
-                append = TRUE
-              )
-            } else {
-              cat(
-                "<p><b>Warnings (first 20 from file warnings.sso):</b></p>\n\n",
-                "<pre>\n",
-                sep = "",
-                file = htmlfile,
-                append = TRUE
-              )
-            }
-            cat(
-              replist[["warnings"]],
-              sep = "\n",
-              file = htmlfile,
-              append = TRUE
-            )
-            cat("</pre>\n", sep = "", file = htmlfile, append = TRUE)
-          }
+          cat("<pre>", diagnostics, "</pre>\n", sep = "\n",
+            file = htmlfile, append = TRUE)
         }
       }
     } else if (category == "DiagnosticTables") {

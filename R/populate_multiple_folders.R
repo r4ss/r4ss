@@ -85,11 +85,12 @@ populate_multiple_folders <- function(
         cli::cli_alert_info("copying {dir}")
       }
       # check for presence of starter file
-      if (!"starter.ss" %in% tolower(dir(file.path(outerdir.old, dir)))) {
+      starter <- if (use_ss_new) "starter.ss_new" else "starter.ss"
+      if (!file.exists(file.path(outerdir.old, dir, starter))) {
         if (verbose) {
           # note that starter file is missing in a subfolder
           cli::cli_alert_warning(
-            "skipping {dir} which doesn't contain a starter.ss file"
+            "skipping {dir} which doesn't contain {starter}"
           )
         }
       } else {

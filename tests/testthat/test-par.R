@@ -36,5 +36,21 @@ test_that("SS_readpars functions work ", {
   expect_equal(par_3.30, par_3.30_read_2)
 })
 
+test_that("forecast implementation error years start after the model end year", {
+  inputs <- SS_read(sim_small, verbose = FALSE)
+  dat <- inputs[["dat"]]
+  ctl <- inputs[["ctl"]]
+  ctl[["MainRdevYrLast"]] <- dat[["endyr"]] - 2
+  parfile <- tempfile(fileext = ".par")
+  on.exit(unlink(parfile), add = TRUE)
+  header <- readLines(file.path(sim_small, "ss3.par"), n = 3)
+  writeLines(c(header, "# Fcast_recruitments:", "0.1 0.2",
+    "# Fcast_impl_error:", "0.5 -0.75"), parfile)
+  result <- SS_readpar_3.30(parfile, datsource = dat, ctlsource = ctl, verbose = FALSE)
+  expect_equal(result[["Fcast_impl_error"]][, "year"], dat[["endyr"]] + 1:2)
+  expect_equal(result[["Fcast_impl_error"]][, "impl_error"], c(0.5, -0.75))
+  expect_equal(result[["recdev_forecast"]][, "year"], ctl[["MainRdevYrLast"]] + 1:2)
+})
+
 # clean up
 unlink(tmp_path, recursive = TRUE)

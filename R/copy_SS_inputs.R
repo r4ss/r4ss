@@ -147,7 +147,7 @@ copy_SS_inputs <- function(
       to = file.path(dir.new, "starter.ss"),
       overwrite = overwrite
     )
-    if (file.exists(file.path(dir.old, "wtatage.ss"))) {
+    if (file.exists(file.path(dir.old, "wtatage.ss_new"))) {
       results[5] <- file.copy(
         from = file.path(dir.old, "wtatage.ss_new"),
         to = file.path(dir.new, "wtatage.ss"),

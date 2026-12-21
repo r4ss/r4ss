@@ -22,24 +22,24 @@ the output files being analyzed.*
 
 ## Installation
 
-Installing directly from github via either the 
-{pak} package or {remotes} will get the most recent main branch which should 
-always work with the latest version of Stock Synthesis (as well as many older 
-versions). Sometimes one or the other of these installations doesn't work, in
-that case find where your R packages are stored using `.libPaths()`, navigate 
-there and manually delete the previously downloaded {r4ss} package. Then, 
-restart R and use the other installation method to download {r4ss}. 
-This manual deletion approach may also for dependent packages if updating them
-is causing errors in the installation of r4ss.
+For reproducible assessments, install a tagged [r4ss release](https://github.com/r4ss/r4ss/releases)
+instead of the moving `main` branch. The commands below use `v1.56.0` as an
+example; substitute the tag used by your assessment. Record the matching
+[SS3 release](https://github.com/nmfs-ost/ss3-source-code/releases), executable
+checksum, R version, and package versions. Compatibility with future R,
+dependencies, or Stock Synthesis builds is not guaranteed.
+
+If dependency versions conflict, retry in a fresh R session with a separate
+project library rather than deleting packages from your shared library.
 
 ```S
 # option 1: install via {pak}
 install.packages("pak")
-pak::pkg_install("r4ss/r4ss")
+pak::pkg_install("r4ss/r4ss@v1.56.0")
 
 # option 2: install via {remotes}
 install.packages("remotes")
-remotes::install_github("r4ss/r4ss")
+remotes::install_github("r4ss/r4ss", ref = "v1.56.0")
 ```
 
 Once you have installed the r4ss package, it can be loaded using:

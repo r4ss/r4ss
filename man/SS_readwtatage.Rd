@@ -22,12 +22,8 @@ The last or next to last column will be the maximum age included
 in the weight-at-age data. For Stock Synthesis versions 3.30 and greater,
 the last column will be a column of comments.
 
-\code{NULL} is returned if \code{file} does not exist or if the file does exist but
-it is empty. This behavior is different than other \verb{SS_read*} functions that
-error if either of the previous checks are \code{TRUE}. Thus, a complicated check
-involving \code{\link[=tryCatch]{tryCatch()}} is used around \code{\link[=readLines]{readLines()}} to allow for returning
-\code{NULL} rather than \code{stop()}. Additionally, this check accommodates a URL
-for \code{file}.
+\code{NULL} is returned for missing or empty files and for header-only output.
+Files do not need a trailing newline. A URL may also be used for \code{file}.
 }
 \description{
 Read in a weight-at-age data file as a data frame

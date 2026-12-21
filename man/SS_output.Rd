@@ -78,8 +78,8 @@ This needs to be a user input because the units depend on the choice of
 fecundity parameters which are calculated outside of the SS3 model.}
 }
 \value{
-Many values are returned. Complete list would be quite long, but
-should probably be created at some point in the future.
+A list of model results, including the reported \code{Nwarnings} and
+\code{Nnotes} counts (\code{NA} if unavailable) and the original \code{warnings} file text.
 }
 \description{
 Reads the Report.sso and (optionally) the covar.sso, CompReport.sso and
@@ -88,6 +88,10 @@ content of these files into a list in the R workspace. A few statistics
 unavailable elsewhere are taken from the .par file. Summary
 information and statistics can be returned to the R console or just
 contained within the list produced by this function.
+}
+\details{
+Stock Synthesis 3.30 reports must include the \code{DEFINITIONS} table.
+If it was disabled in a custom report, regenerate the report with it enabled.
 }
 \examples{
 \dontrun{

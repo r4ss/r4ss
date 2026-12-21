@@ -35,8 +35,10 @@
 #' `SpawnOutputLabel = "Spawning output (trillions of eggs)"`.
 #' This needs to be a user input because the units depend on the choice of
 #' fecundity parameters which are calculated outside of the SS3 model.
-#' @return Many values are returned. Complete list would be quite long, but
-#' should probably be created at some point in the future.
+#' @return A list of model results, including the reported `Nwarnings` and
+#' `Nnotes` counts (`NA` if unavailable) and the original `warnings` file text.
+#' @details Stock Synthesis 3.30 reports must include the `DEFINITIONS` table.
+#' If it was disabled in a custom report, regenerate the report with it enabled.
 #' @author Ian Stewart, Ian Taylor
 #' @export
 #' @seealso [SS_plots()]
@@ -571,20 +573,32 @@ SS_output <-
     }
 
     # read warnings file
+    nwarnings <- nnotes <- NA_integer_
     if (warn) {
       warnname <- file.path(dir, warnfile)
       if (file_is_empty(warnname)) {
         # no warnings.sso file
         cli::cli_alert_warning("{warnfile} file not found")
-        warnrows <- NA
         warnlines <- NA
       } else {
         # read warning.sso file
         warnlines <- readLines(warnname, warn = FALSE)
-        # number of rows isn't equal to number of warnings, just used to
-        # detect empty file
-        warnrows <- length(warnlines)
-        if (verbose && warnrows > 0) {
+        counts <- regmatches(warnlines, regexec(
+          "^\\s*([0-9]+)\\s+warnings?\\s+and\\s+([0-9]+)\\s+notes?\\s*$",
+          warnlines
+        ))
+        counts <- Filter(length, counts)
+        if (length(counts)) {
+          last <- tail(counts, 1)[[1]]
+          nwarnings <- as.integer(last[2])
+          nnotes <- as.integer(last[3])
+        } else {
+          legacy <- grep("^\\s*N warnings:\\s*[0-9]+\\s*$", warnlines, value = TRUE)
+          if (length(legacy)) {
+            nwarnings <- as.integer(sub("^\\s*N warnings:\\s*", "", tail(legacy, 1)))
+          }
+        }
+        if (verbose && length(warnlines)) {
           cli::cli_alert_success(
             "Got warning file. Final line: {tail(warnlines, 1)}"
           )
@@ -595,7 +609,6 @@ SS_output <-
       if (verbose) {
         cli::cli_alert_warning("You skipped the warnings file")
       }
-      warnrows <- NA
       warnlines <- NA
     }
     if (verbose) {
@@ -627,6 +640,11 @@ SS_output <-
       which_blank = 1,
       blank_lines = rep_blank_lines
     )
+    if (is.null(rawdefs) && SS_versionNumeric >= 3.30) {
+      cli::cli_abort(
+        "{.file {repfile}} is missing the required DEFINITIONS table. Regenerate the Stock Synthesis report with DEFINITIONS enabled."
+      )
+    }
     # # re-read that section for older models which didn't have a hash
     # if ("LIKELIHOOD" %in% rawdefs[, 1]) {
     #   rawdefs <- match_report_table("DEFINITIONS", 1, which_blank = 1)
@@ -1462,19 +1480,8 @@ consider increasing 'aalmaxbinrange' to designate some of these data as conditio
     }
 
     # check warnings
-    stats[["Nwarnings"]] <- warnrows
-    if (length(warn) > 20) {
-      warn <- c(
-        warn[1:20],
-        paste(
-          "Note:",
-          length(warn) - 20,
-          "additional lines truncated. Look in",
-          warnfile,
-          "file to see full list."
-        )
-      )
-    }
+    stats[["Nwarnings"]] <- nwarnings
+    stats[["Nnotes"]] <- nnotes
     stats[["warnings"]] <- warnlines
 
     # likelihoods
@@ -2920,22 +2927,21 @@ consider increasing 'aalmaxbinrange' to designate some of these data as conditio
           )
         }
         datname <- get_dat_new_name(dir)
-        datfile <- SS_readdat(
-          file = file.path(dir, datname),
-          verbose = verbose,
-        )
-        # when new data file is empty, find input data file
-        if (is.null(datfile)) {
-          starter <- SS_readstarter(
-            file = file.path(dir, "starter.ss"),
-            verbose = verbose
-          )
-          datfile <- SS_readdat(
-            file = file.path(dir, starter[["datfile"]]),
-            verbose = verbose,
-            version = "3.30"
-          )
+        if (is.na(datname) || file_is_empty(file.path(dir, datname))) {
+          starter_path <- file.path(dir, "starter.ss")
+          if (file_is_empty(starter_path)) {
+            cli::cli_abort(
+              "Dirichlet-Multinomial output requires a data echo or starter.ss and its original data file in {.path {dir}}."
+            )
+          }
+          datname <- SS_readstarter(starter_path, verbose = verbose)[["datfile"]]
+          if (file_is_empty(file.path(dir, datname))) {
+            cli::cli_abort(
+              "Dirichlet-Multinomial output requires the original data file {.file {datname}} named in starter.ss because the data echo is missing or empty."
+            )
+          }
         }
+        datfile <- SS_readdat(file.path(dir, datname), version = "3.30", verbose = verbose)
 
         age_data_info <- datfile[["age_info"]]
         len_data_info <- datfile[["len_info"]]

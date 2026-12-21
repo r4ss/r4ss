@@ -24,7 +24,8 @@ profile(
   exe = "ss3",
   verbose = TRUE,
   conv_criteria = 0.01,
-  ...
+  ...,
+  skipfinished = !overwrite
 )
 }
 \arguments{
@@ -66,8 +67,8 @@ Can be a vector if you are profiling multiple parameters at the same time.}
 
 \item{saveoutput}{Copy output .sso files to unique names.  Default = TRUE.}
 
-\item{overwrite}{Overwrite any existing .sso files. Default = TRUE. If FALSE,
-then some runs may be skipped.}
+\item{overwrite}{Overwrite saved profile outputs. Default = TRUE. If FALSE,
+runs with an existing report are skipped.}
 
 \item{whichruns}{Optional vector of run indices to do. This can be used to
 re-run a subset of the cases in situations where the function was
@@ -94,7 +95,10 @@ to the screen.}
 Defaults to 0.01.}
 
 \item{...}{Additional arguments passed to \code{\link[=run]{run()}}, such as
-\code{extras}, \code{show_in_console}, and \code{skipfinished}.}
+\code{extras} and \code{show_in_console}.}
+
+\item{skipfinished}{If \code{TRUE}, skip runs with existing reports even when
+\code{overwrite = TRUE}. Skipped run folders are left untouched.}
 }
 \description{
 Iteratively changes the control file for the chosen parameter. This
