@@ -130,6 +130,67 @@ test_that("models can be read and written", {
   # todo: run the models with no est to make sure the written files work with SS
 })
 
+test_that("SS_write protects existing and incomplete model inputs", {
+  inputs <- SS_read(
+    system.file("extdata", "simple_small", package = "r4ss"),
+    read_par = TRUE
+  )
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  parfile <- file.path(path, inputs[["par"]][["parfile"]])
+  writeLines("original parameters", parfile)
+
+  expect_error(SS_write(inputs, dir = path), "overwrite = TRUE")
+  expect_identical(readLines(parfile), "original parameters")
+  expect_identical(list.files(path), basename(parfile))
+
+  missing_par <- inputs
+  missing_par[["start"]][["init_values_src"]] <- 1
+  missing_par["par"] <- list(NULL)
+  expect_error(SS_write(missing_par, dir = path, overwrite = TRUE), "missing.*par")
+
+  missing_waa <- inputs
+  missing_waa[["ctl"]][["EmpiricalWAA"]] <- 1
+  expect_error(SS_write(missing_waa, dir = path, overwrite = TRUE), "missing.*wtatage")
+
+  invalid_par <- inputs
+  invalid_par[["par"]][["MG_parms"]] <- c(1, 2)
+  expect_error(SS_write(invalid_par, dir = path, overwrite = TRUE), "dimensions")
+  expect_identical(readLines(parfile), "original parameters")
+  expect_identical(list.files(path), basename(parfile))
+
+  wd <- getwd()
+  on.exit(setwd(wd), add = TRUE, after = FALSE)
+  setwd(path)
+  SS_write(inputs, overwrite = TRUE)
+  expect_true(file.exists("starter.ss"))
+  expect_identical(
+    SS_read(".", read_par = TRUE)[["par"]][["MG_parms"]],
+    inputs[["par"]][["MG_parms"]]
+  )
+})
+
+test_that("SS_writestarter does not close the caller's output sink", {
+  root <- system.file("extdata", "simple_small", package = "r4ss")
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  starter <- SS_readstarter(file.path(root, "starter.ss"), verbose = FALSE)
+  log <- file.path(path, "caller.log")
+  depth <- sink.number()
+  sink(log)
+  on.exit({
+    if (sink.number() > depth) sink()
+  }, add = TRUE, after = FALSE)
+  SS_writestarter(starter, dir = path, verbose = FALSE)
+  expect_error(SS_writestarter(starter, dir = path, verbose = FALSE), "file exists")
+  expect_equal(sink.number(), depth + 1L)
+  cat("still logging\n")
+  sink()
+  expect_identical(readLines(log), "still logging")
+})
+
 test_that("empty files lead to NULL or error", {
   expect_null((SS_readwtatage("nonexistentfile.ss", verbose = FALSE)))
   expect_message((SS_readwtatage("nonexistentfile.ss")))

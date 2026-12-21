@@ -15,6 +15,74 @@ retro_years <- 0:-2 # defining here so available in multiple tests
 # clean up
 on.exit(unlink(tmp_path, recursive = TRUE))
 
+test_that("run classifies the process exit status, not its stdout", {
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  runner <- file.path(R.home("bin"), paste0("Rscript", .Platform[["exe.ext"]]))
+  local_mocked_bindings(check_exe = function(...) list(exe = runner))
+  args <- function(code) c("--vanilla", "-e", shQuote(code))
+  expect_identical(
+    r4ss::run(path, extras = args("cat('ordinary output\\n')"), verbose = FALSE),
+    "ran model"
+  )
+  expect_warning(
+    result <- r4ss::run(
+      path,
+      extras = args("cat('Finished running model\\n'); quit(status = 7L)"),
+      verbose = FALSE
+    ),
+    "status 7"
+  )
+  expect_identical(result, "model run failed")
+  expect_identical(
+    r4ss::run(path, extras = args("quit(status = 7L)"), show_in_console = TRUE, verbose = FALSE),
+    "model run failed"
+  )
+  expect_warning(result <- r4ss::run(file.path(path, "missing")), "not a directory")
+  expect_identical(result, "not a directory")
+})
+
+test_that("retro leaves skipped inputs intact and rejects a failed rerun report", {
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  files <- c("starter.ss", "data.ss", "control.ss", "forecast.ss")
+  root <- system.file("extdata", "simple_small", package = "r4ss")
+  file.copy(file.path(root, files), path)
+  peel <- file.path(path, "retrospectives", "retro-1")
+  dir.create(peel, recursive = TRUE)
+  starter <- file.path(peel, "starter.ss")
+  report <- file.path(peel, "Report.sso")
+  covar <- file.path(peel, "covar.sso")
+  writeLines("old starter", starter)
+  writeLines("old report", report)
+  writeLines("old covariance", covar)
+  copy_inputs <- copy_SS_inputs
+  local_mocked_bindings(
+    check_exe = function(...) NULL,
+    copy_SS_inputs = function(..., copy_exe) copy_inputs(..., copy_exe = FALSE),
+    run = function(dir, ..., skipfinished) {
+      stopifnot(
+        !file.exists(file.path(dir, "Report.sso")),
+        !file.exists(file.path(dir, "covar.sso")),
+        !skipfinished
+      )
+      writeLines("partial report", file.path(dir, "Report.sso"))
+      "model run failed"
+    }
+  )
+  retro(path, years = -1, overwrite = FALSE, verbose = FALSE)
+  expect_identical(readLines(starter), "old starter")
+  expect_identical(readLines(report), "old report")
+  expect_identical(readLines(covar), "old covariance")
+  expect_warning(
+    retro(path, years = -1, overwrite = TRUE, verbose = FALSE),
+    "did not produce a usable report"
+  )
+  expect_false(file.exists(report))
+})
+
 ###############################################################################
 
 test_that("check_exe() fails or succeeds as expected", {

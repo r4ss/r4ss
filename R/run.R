@@ -13,9 +13,10 @@
 #' @param console_output_file File to store console output (if
 #' show_in_console = FALSE).
 #'
-#' @return Returns one of five messages:
-#' "ran model", "model run failed", "unknown run status", "not a
+#' @return Returns one of four messages:
+#' "ran model", "model run failed", "not a
 #' directory", or "contained Report.sso".
+#' A successful process exit does not guarantee that a report was written.
 #'
 #' @description The `run()` function checks for the executable via
 #' [r4ss::check_exe()]. This involves first checking the
@@ -49,7 +50,7 @@ run <- function(
   verbose = TRUE
 ) {
   # check to make sure the first input is in the correct format
-  if (!is.character(dir)) {
+  if (!is.character(dir) || length(dir) == 0L || anyNA(dir)) {
     cli::cli_abort("Input 'dir' should be a character string")
   }
   if (!is.logical(show_in_console)) {
@@ -65,14 +66,6 @@ run <- function(
       details = "Please use the {purrr} package or other tools to apply run() to multiple directories"
     )
   }
-
-  # Reset Working directory on function exit
-  wd_orig <- getwd()
-  on.exit(setwd(wd_orig), add = TRUE)
-
-  # sort out path to executable
-  check_exe_results <- check_exe(dir = dir, exe = exe, verbose = verbose)
-  command <- check_exe_results[["exe"]]
 
   # dir validation
   # Give a WARNING if dir does not exist, and exit function
@@ -92,6 +85,10 @@ run <- function(
 
     return(results)
   }
+
+  command <- check_exe(dir = dir, exe = exe, verbose = verbose)[["exe"]]
+  wd_orig <- getwd()
+  on.exit(setwd(wd_orig), add = TRUE)
 
   # run model
   setwd(dir) # change working directory
@@ -116,12 +113,13 @@ run <- function(
       stderr = ""
     ),
     error = function(err) {
-      if (grepl("'CreateProcess' failed to run", err)) {
+      if (grepl("'CreateProcess' failed to run", conditionMessage(err))) {
         cli::cli_abort(
-          "There is a problem with the SS3 executable, perhaps due to mismatch with the operating system. Please make sure that you have the correct executable and it is named appropriately for your operating system"
+          "There is a problem with the SS3 executable, perhaps due to mismatch with the operating system. Please make sure that you have the correct executable and it is named appropriately for your operating system",
+          parent = err
         )
       } else {
-        err
+        stop(err)
       }
     }
   )
@@ -143,20 +141,16 @@ run <- function(
       cli::cli_alert_info("console output written to {console_output_file}")
     }
   }
-  # determine if run finished
-  # console_output will either be a character vector of all the
-  # lines of output, or a code returned by system2() which will be
-  # 0 if the run completed with no issues
-  # various other possible codes if the run fails
-  results <- dplyr::case_when(
-    any(grepl("Run has completed", tail(console_output, 5))) ~ "ran model", # 3.30.19 and earlier
-    any(grepl("Finished running model", tail(console_output, 5))) ~
-      "ran model", # 3.30.20 format
-    any(grepl("Fatal Error", tail(console_output, 5))) ~ "model run failed",
-    console_output[1] == 0 ~ "ran model",
-    console_output[1] > 0 ~ "model run failed",
-    TRUE ~ "unknown run status"
-  )
-
-  return(results)
+  status <- if (is.character(console_output)) {
+    attr(console_output, "status", exact = TRUE)
+  } else {
+    console_output
+  }
+  if (
+    (!is.null(status) && status != 0L) ||
+      any(grepl("Fatal Error", tail(console_output, 5)))
+  ) {
+    return("model run failed")
+  }
+  "ran model"
 }

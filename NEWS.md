@@ -1,3 +1,9 @@
+# r4ss (development)
+
+* `SS_write()` checks required inputs and destination conflicts, stages files before replacing existing inputs, and honors `overwrite` for parameter files.
+* `run()` uses the executable's exit status. `retro()` leaves skipped runs unchanged and no longer accepts a stale or failed report as the result of a rerun.
+* `SSgetoutput()` preserves separate results for models with a shared file key and rejects ambiguous explicit names.
+
 # r4ss 1.56.0 (August 2026)
 
 * Improve `retro()`: several quantities now automatically adjusted, including the end year of main recruitment deviations, the bias adjustment settings, removing blocks which occur after the retro year, and year ranges in forecast file for forecast and benchmark calculations. See #1087 for details.

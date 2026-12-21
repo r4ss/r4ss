@@ -101,6 +101,36 @@ test_that("SS_plots runs on simple_small model", {
 # testing SSsummarize, SSplotComparisons, and SStableComparisons
 ###############################################################################
 
+test_that("SSgetoutput preserves both models with a shared report key", {
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  dirs <- file.path(path, c("one", "two"))
+  for (dir in dirs) {
+    dir.create(dir)
+    writeLines("nonempty", file.path(dir, "Report_same.sso"))
+  }
+  file.create(file.path(dirs[1], "covar_same.sso"))
+  local_mocked_bindings(SS_output = function(dir, warnfile = "warning.sso", covar, ...) {
+    if (covar) return(NULL)
+    list(model_dir = dir, warning_file = warnfile)
+  })
+
+  models <- SSgetoutput(dirvec = dirs, keyvec = "same", underscore = TRUE, verbose = FALSE)
+  expect_length(models, 2)
+  expect_false(anyDuplicated(names(models)) > 0L)
+  expect_equal(vapply(unname(models), `[[`, character(1), "model_dir"), paste0(dirs, "/"))
+  expect_identical(models[[1]][["warning_file"]], "warning_same.sso")
+  expect_error(
+    SSgetoutput(dirvec = dirs, modelnames = c("same", "same"), verbose = FALSE),
+    "unique"
+  )
+  expect_error(
+    SSgetoutput(dirvec = dirs, keyvec = 1:3, verbose = FALSE),
+    "matching lengths"
+  )
+})
+
 test_that("SSsummarize and SSplotComparisons both work", {
   # run summarize function (repeating same model twice)
   simple_summary <- SSsummarize(list(

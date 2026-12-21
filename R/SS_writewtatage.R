@@ -31,15 +31,6 @@ SS_writewtatage <- function(
       what = "SS_writewtatage(warn)"
     )
   }
-  # Prevent earlier issues of getting stuck with all R
-  # output written to the file after the function crashes before closing connection
-  on.exit(
-    {
-      if (sink.number(type = "output") > 0) sink(type = "output")
-    },
-    add = TRUE
-  )
-
   if (grepl("/$", dir)) {
     outfile <- paste0(dir, file) # bc trailing backslash
   } else {
@@ -58,15 +49,17 @@ SS_writewtatage <- function(
   # record current max characters per line and then expand in case of long lines
   oldwidth <- options()[["width"]]
   options(width = 1000)
+  on.exit(options(width = oldwidth), add = TRUE)
 
   if (verbose) {
     cli::cli_alert_info("opening connection to {outfile}")
   }
   zz <- file(outfile, open = "at")
+  sink_depth <- sink.number()
   on.exit(
     {
-      if (sink.number(type = "output") > 0) {
-        sink(type = "output")
+      if (sink.number() > sink_depth) {
+        sink()
       }
       close(zz)
     },
@@ -111,8 +104,8 @@ SS_writewtatage <- function(
 
   # restore printing width to whatever the user had before
   options(width = oldwidth)
-  if (sink.number(type = "output") > 0) {
-    sink(type = "output")
-  }
+  sink()
+  close(zz)
+  on.exit(NULL)
   if (verbose) cli::cli_alert_info("file written to {outfile}")
 }

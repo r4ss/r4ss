@@ -33,16 +33,6 @@ SS_writeforecast <- function(
     )
   }
 
-  # this command will hopefully prevent earlier issues of getting stuck with all R
-  # output written to the file after the function crashes before closing connection
-  ## on.exit({if(sink.number()>0) sink(); close(zz)})
-  on.exit(
-    {
-      if (sink.number(type = "output") > 0) sink(type = "output")
-    },
-    add = TRUE
-  )
-
   outfile <- paste(dir, file, sep = "/")
   if (file.exists(outfile)) {
     if (!overwrite) {
@@ -60,11 +50,17 @@ SS_writeforecast <- function(
   # preliminary setup
   oldwidth <- options()[["width"]]
   options(width = 1000)
+  on.exit(options(width = oldwidth), add = TRUE)
 
   if (verbose) {
     cli::cli_alert_info("opening connection to {outfile}")
   }
   zz <- file(outfile, open = "at")
+  sink_depth <- sink.number()
+  on.exit({
+    if (sink.number() > sink_depth) sink()
+    close(zz)
+  }, add = TRUE)
   sink(zz)
   wl <- function(name) {
     # simple function to clean up many repeated commands
@@ -309,9 +305,8 @@ SS_writeforecast <- function(
   writeLines("999 # verify end of input ")
 
   options(width = oldwidth)
-  if (sink.number(type = "output") > 0) {
-    sink(type = "output")
-  }
+  sink()
   close(zz)
+  on.exit(NULL)
   if (verbose) cli::cli_alert_success("file written to {outfile}")
 }
