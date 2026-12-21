@@ -76,6 +76,8 @@ test_that("SS_output distinguishes warnings, notes, and unavailable counts", {
 })
 
 test_that("SS_output explains custom reports without DEFINITIONS", {
+  old_options <- options(cli.width = 56L)
+  on.exit(options(old_options), add = TRUE)
   root <- file.path(example_path, "simple_small")
   path <- tempfile()
   dir.create(path)
@@ -91,7 +93,7 @@ test_that("SS_output explains custom reports without DEFINITIONS", {
       covar = FALSE,
       verbose = FALSE
     ),
-    "missing the required DEFINITIONS table"
+    "missing\\s+the\\s+required\\s+DEFINITIONS\\s+table"
   )
 })
 
