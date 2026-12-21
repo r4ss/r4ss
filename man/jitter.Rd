@@ -15,7 +15,8 @@ jitter(
   exe = "ss3",
   verbose = FALSE,
   extras = NULL,
-  ...
+  ...,
+  skipfinished = TRUE
 )
 }
 \arguments{
@@ -57,10 +58,14 @@ to the screen.}
 to the executable, such as "-nohess"}
 
 \item{...}{Additional arguments passed to \code{\link[=run]{run()}}, such as
-\code{show_in_console}, and \code{skipfinished}.}
+\code{show_in_console}.}
+
+\item{skipfinished}{Reuse a non-empty report in a jitter work folder without
+rewriting its inputs or rerunning the model.}
 }
 \value{
-A vector of likelihoods for each jitter iteration.
+A vector of likelihoods for each jitter iteration, with \code{NA} for
+failed runs. Failed work folders are retained for diagnosis.
 }
 \description{
 Iteratively run a Stock Synthesis model with different jittered starting

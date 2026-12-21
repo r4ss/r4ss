@@ -30,6 +30,9 @@ SS_tune_comps <-
 #'
 #' @md
 #' @details
+#' Requested SS3 runs must produce a new, non-empty report. On a failed run,
+#' tuning stops and previous reports remain in a backup folder in `dir`.
+#'
 #' # `option`
 #' ## Francis
 #' The Francis approach to data weighting adjusts the input sample sizes using
@@ -235,6 +238,11 @@ tune_comps <- function(
 
   # check inputs
   option <- match.arg(option, several.ok = FALSE)
+  rerun <- function() {
+    if (!run_fresh_report(dir, exe = exe, extras = extras, verbose = verbose, ...)) {
+      cli::cli_abort("Composition tuning stopped because the SS3 rerun failed.")
+    }
+  }
   # try to read in rep list, if it is null.
   if (is.null(replist)) {
     replist <- try(SS_output(
@@ -326,14 +334,7 @@ tune_comps <- function(
     }
     # do an init model run if desired, to get a new replist.
     if (init_run) {
-      run(
-        dir = dir,
-        exe = exe,
-        extras = extras,
-        skipfinished = FALSE,
-        verbose = verbose,
-        ...
-      )
+      rerun()
       suppressWarnings(
         replist <- SS_output(
           dir = dir,
@@ -443,14 +444,7 @@ tune_comps <- function(
           verbose = FALSE
         )
         # 4. run SS again with reweighting
-        run(
-          dir = dir,
-          exe = exe,
-          extras = extras,
-          skipfinished = FALSE,
-          verbose = verbose,
-          ...
-        )
+        rerun()
         # save the weights from the run to a list
         weights[[it]] <- var_adj
         tuning_table_list[[it]] <- var_adj_unmodified
@@ -541,14 +535,7 @@ tune_comps <- function(
       overwrite = TRUE
     )
     if (niters_tuning > 0) {
-      run(
-        dir = dir,
-        exe = exe,
-        extras = extras,
-        skipfinished = FALSE,
-        verbose = verbose,
-        ...
-      )
+      rerun()
       suppressWarnings(
         out <- SS_output(
           dir,

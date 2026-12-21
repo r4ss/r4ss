@@ -77,6 +77,33 @@ test_that(" tune_comps() works when just want to return the Francis table", {
 })
 
 
+test_that("tuning stops on an SS3 failure without reading an old report", {
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  model <- file.path(runs_path, "simple_small")
+  stopifnot(all(file.copy(file.path(model, c("starter.ss", "data.ss", "control.ss",
+    "Report.sso", "CompReport.sso")), path)))
+  old_report <- readLines(file.path(path, "Report.sso"))
+  local_mocked_bindings(
+    run = function(dir, ..., skipfinished) {
+      stopifnot(!skipfinished, !file.exists(file.path(dir, "Report.sso")),
+        !file.exists(file.path(dir, "CompReport.sso")))
+      writeLines("partial report", file.path(dir, "Report.sso"))
+      "model run failed"
+    },
+    SS_output = function(...) stop("A failed run's report must not be read.")
+  )
+  expect_warning(
+    expect_error(tune_comps(replist = list(), dir = path, init_run = TRUE,
+      option = "MI", verbose = FALSE), "Composition tuning stopped"),
+    "did not produce a usable new report"
+  )
+  expect_false(file.exists(file.path(path, "Report.sso")))
+  expect_identical(readLines(file.path(list.dirs(path, recursive = FALSE),
+    "Report.sso")), old_report)
+})
+
 test_that("tune_comps() works with francis", {
   skip_if(
     (!file.exists(file.path(runs_path, "simple_small", "ss3"))) &

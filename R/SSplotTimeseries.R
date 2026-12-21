@@ -17,7 +17,8 @@
 #'   \item 6 Summary biomass (t) at beginning of season 1 with forecast
 #'   \item 7 Spawning output with forecast with ~95% asymptotic intervals
 #'   \item 8 Spawning output by area (spatial models only)
-#'   \item 9 Fraction of unfished spawning output with forecast with ~95% asymptotic intervals
+#'   \item 9 Relative spawning output using the report's Bratio values and
+#'     denominator, with forecast and optional ~95% asymptotic intervals
 #'   \item 10 Fraction of unfished spawning output by area (spatial models only)
 #'   \item 11 Age-0 recruits (1,000s) with forecast with ~95% asymptotic intervals
 #'   \item 12 Age-0 recruits by area (spatial models only)
@@ -122,8 +123,6 @@ SSplotTimeseries <-
     derived_quants <- replist[["derived_quants"]]
     # FecPar2        <- replist[["FecPar2"]]
     recruitment_dist <- replist[["recruitment_dist"]]
-    depletion_basis <- replist[["depletion_basis"]]
-    depletion_multiplier <- replist[["depletion_multiplier"]]
 
     # set default colors if not specified
     areacols <- get_areacols(areacols, nareas)
@@ -169,7 +168,7 @@ SSplotTimeseries <-
         ts[["YrSeas"]] <- ts[["Yr"]] + (ts[["Seas"]] - 1) / nseasons
       } else {
         # more recent models have seasfracs
-        ts[["YrSeas"]] <- ts[["Yr"]] + replist[["seasfracs"]]
+        ts[["YrSeas"]] <- ts[["Yr"]] + replist[["seasfracs"]][ts[["Seas"]]]
       }
     } else {
       ts[["YrSeas"]] <- ts[["Yr"]]
@@ -234,25 +233,27 @@ SSplotTimeseries <-
         ylab <- labels[5]
       }
 
-      # subplot9&10 = fraction of unfished spawning output
+      # Use the reported aggregate ratio in subplot 9; subplot 10 is per area.
       if (subplot %in% 9:10) {
-        # yvals for spatial models are corrected later within loop over areas
-        yvals <- NA * ts[["SpawnBio"]] # placeholder to ensure the correct length
-        # get derived quantities for Bratio
-        quants <- derived_quants[
-          substring(derived_quants[["Label"]], 1, 6) == "Bratio",
-        ]
-        # get year for each row
-        quants[["Yr"]] <- as.numeric(substring(quants[["Label"]], 8))
-        # replace y-values with Bratio values from derived quantities
-        # PROBLEM: this doesn't work for seasonal models
-        yvals[ts[["Yr"]] %in% quants[["Yr"]]] <- quants[["Value"]]
-        if (replist[["Bratio_label"]] == "B/B_0") {
-          # Fraction of unfished spawning biomass/output
-          ylab <- labels[6]
+        yvals <- rep(NA_real_, nrow(ts))
+        ylab <- labels[6]
+        if (subplot == 9) {
+          rows <- which(ts[["Seas"]] == spawnseas)
+          ratio <- match(paste0("Bratio_", ts[["Yr"]][rows]), derived_quants[["Label"]])
+          yvals[rows] <- derived_quants[["Value"]][ratio]
+          if (!any(is.finite(yvals[plot2 | plot3]))) {
+            cli::cli_warn("Skipping relative spawning output: no Bratio estimates for the selected years.")
+            return(invisible(NULL))
+          }
+          if (replist[["Bratio_label"]] != "B/B_0") {
+            ylab <- paste0(labels[12], ": ", replist[["Bratio_label"]])
+          }
         } else {
-          # Relative spawning biomass/output if the denominator is not unfished biomass
-          ylab <- paste0(labels[12], ": ", replist[["Bratio_label"]])
+          virgin <- timeseries[timeseries[["Era"]] == "VIRG" &
+            timeseries[["Seas"]] == spawnseas, ]
+          denominator <- virgin[["SpawnBio"]][match(ts[["Area"]], virgin[["Area"]])]
+          usable <- is.finite(denominator) & denominator > 0
+          yvals[usable] <- ts[["SpawnBio"]][usable] / denominator[usable]
         }
       }
 
@@ -342,37 +343,14 @@ SSplotTimeseries <-
             yvals <- yvals2
           }
         }
-        if (subplot == 9) {
-          # sum up total across areas differently for spawning depletion
-          yvals2 <- rep(NA, length(ts[["YrSeas"]]))
-          for (iyr in seq_along(yvals)) {
-            y <- ts[["YrSeas"]][iyr]
-            yvals[iyr] <- sum(ts[["SpawnBio"]][ts[["YrSeas"]] == y])
-          }
-          yvals <- yvals / yvals[!is.na(yvals)][1] # total depletion
-          yvals <- yvals / depletion_multiplier
-        }
         ymax <- max(yvals, 1, na.rm = TRUE)
 
         # correct ymax value for plot 10 (other plots may need it too)
         if (subplot == 10) {
-          for (iarea in 1:nareas) {
-            # test for any non-zero spawning biomass in each area
-            if (
-              max(ts[["SpawnBio"]][ts[["Area"]] == iarea], na.rm = TRUE) > 0
-            ) {
-              # calculate fraction of unfished spawning output
-              yvals <- ts[["SpawnBio"]][ts[["Area"]] == iarea] /
-                (ts[["SpawnBio"]][
-                  ts[["Area"]] == iarea & ts[["Seas"]] == spawnseas
-                ][1])
-              ymax <- max(yvals, na.rm = TRUE)
-            }
-          }
+          displayed <- ts[["Area"]] %in% areas & ts[["Seas"]] == spawnseas &
+            ts[["period"]] %in% c("time", "fore")
+          ymax <- max(1, yvals[displayed], na.rm = TRUE)
         }
-      }
-      if (subplot == 10) {
-        yvals[1] <- NA
       }
 
       if (forecastplot) {
@@ -382,7 +360,7 @@ SSplotTimeseries <-
       # area specific confidence intervals?
       if (uncertainty & subplot %in% c(7, 9, 11)) {
         main <- paste(main, "with ~95% asymptotic intervals")
-        if (!"SSB_Virgin" %in% derived_quants[["Label"]]) {
+        if (subplot != 9 && !"SSB_Virgin" %in% derived_quants[["Label"]]) {
           cli::cli_warn(
             "Skipping spawning biomass with uncertainty plot because 'SSB_Virgin' not in derived quantites. Try changing 'min yr for Spbio_sdreport' in starter file to -1."
           )
@@ -410,7 +388,7 @@ SSplotTimeseries <-
           if (subplot == 9) {
             # fraction of unfished spawning output
             stdtable <- derived_quants[
-              substring(derived_quants[["Label"]], 1, 6) == "Bratio",
+              grepl("^Bratio_[0-9]+$", derived_quants[["Label"]]),
             ]
             stdtable[["Yr"]] <- as.numeric(substring(stdtable[["Label"]], 8))
           }
@@ -435,13 +413,19 @@ SSplotTimeseries <-
           # calculation fractional year value associated with spawning season for spawning biomass plots
           stdtable[["YrSeas"]] <- stdtable[["Yr"]] +
             replist[["seasfracs"]][which(1:nseasons %in% spawnseas)]
-          if (ts[["YrSeas"]][1] == ts[["Yr"]][1]) {
+          if (subplot == 9) {
+            spawning <- ts[ts[["Seas"]] == spawnseas, ]
+            stdtable[["YrSeas"]] <- spawning[["YrSeas"]][match(
+              stdtable[["Yr"]], spawning[["Yr"]]
+            )]
+          } else if (ts[["YrSeas"]][1] == ts[["Yr"]][1]) {
             stdtable[["YrSeas"]] <- stdtable[["Yr"]]
           }
 
           # scaling and calculation of confidence intervals
-          v <- stdtable[["Value"]] * bioscale
-          std <- stdtable[["StdDev"]] * bioscale
+          scale <- if (subplot == 9) 1 else bioscale
+          v <- stdtable[["Value"]] * scale
+          std <- stdtable[["StdDev"]] * scale
           if (subplot == 11) {
             # assume recruitments have log-normal distribution
             # from first principals (multiplicative survival probabilities)
@@ -467,9 +451,8 @@ SSplotTimeseries <-
               "{max(stdtable[['Yr']])} is the last year with uncertainty in Report file, but {max(ts[['YrSeas']])} is last year of time series. Consider changing starter file input for 'max yr for sdreport outputs' to -2"
             )
           }
-          stdtable <- stdtable[
-            stdtable[["Yr"]] >= minyr & stdtable[["Yr"]] <= maxyr,
-          ]
+          std_time <- if (subplot == 9) stdtable[["YrSeas"]] else stdtable[["Yr"]]
+          stdtable <- stdtable[which(std_time >= minyr & std_time <= maxyr), ]
         }
       }
 
@@ -630,12 +613,6 @@ SSplotTimeseries <-
           #   plot2 = subset for main timeseries
           #   plot3 = subset for forecast
           ###
-          if (subplot == 10) {
-            yvals <- ts[["SpawnBio"]] /
-              (ts[["SpawnBio"]][
-                ts[["Area"]] == iarea & ts[["Seas"]] == spawnseas
-              ][1])
-          }
           if (subplot %in% c(3, 6, 7, 8, 9, 10)) {
             plot1 <- ts[["Area"]] == iarea &
               ts[["Era"]] == "VIRG" &
@@ -661,15 +638,6 @@ SSplotTimeseries <-
           }
           if (subplot %in% 9:10) {
             plot1 <- NULL
-            # remove the start year if Bratio_[startyr] is not in
-            # derived quantities (which will be the case for any model
-            # without initial equilibrium catch)
-            if (
-              uncertainty &&
-                !paste0("Bratio_", startyr) %in% derived_quants[["Label"]]
-            ) {
-              plot2[3] <- FALSE
-            }
           }
           mycol <- areacols[iarea]
           mytype <- "o" # overplotting points on lines for most time series
@@ -688,14 +656,6 @@ SSplotTimeseries <-
           } else {
             # add lines for confidence intervals areas if requested
             # lines and points (previously on integer years, but not sure why)
-
-            # update if Bratio is not relative to unfished spawning output
-            if (subplot == 9 & replist[["Bratio_label"]] != "B/B_0") {
-              yvals <- NA * yvals
-              # Change to year rather that middle of the year
-              yvals[which(ts[["Yr"]] %in% stdtable[["Yr"]])] <-
-                stdtable[["Value"]][stdtable[["Yr"]] %in% ts[["Yr"]]]
-            }
 
             if (subplot != 11) {
               points(ts[["YrSeas"]][plot1], yvals[plot1], pch = 19, col = mycol) # filled points for virgin conditions
@@ -732,15 +692,16 @@ SSplotTimeseries <-
               ## stdtable[["plot3"]] <- plot3
             }
             if (subplot %in% c(7, 9)) {
+              std_x <- if (subplot == 9) stdtable[["YrSeas"]] else stdtable[["Yr"]]
               # add lines for main period
               lines(
-                stdtable[["Yr"]][plot2],
+                std_x[plot2],
                 stdtable[["upper"]][plot2],
                 lty = 2,
                 col = mycol
               )
               lines(
-                stdtable[["Yr"]][plot2],
+                std_x[plot2],
                 stdtable[["lower"]][plot2],
                 lty = 2,
                 col = mycol
@@ -762,13 +723,13 @@ SSplotTimeseries <-
 
               # add dashes for forecast period
               points(
-                stdtable[["Yr"]][plot3],
+                std_x[plot3],
                 stdtable[["upper"]][plot3],
                 pch = "-",
                 col = mycol
               )
               points(
-                stdtable[["Yr"]][plot3],
+                std_x[plot3],
                 stdtable[["lower"]][plot3],
                 pch = "-",
                 col = mycol

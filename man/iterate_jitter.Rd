@@ -12,7 +12,8 @@ iterate_jitter(
   init_values_src = 0,
   dir = NULL,
   extras = NULL,
-  ...
+  ...,
+  skipfinished = TRUE
 )
 }
 \arguments{
@@ -42,9 +43,11 @@ Cannot be \code{NULL}. Defaults to zero (initial values read from control file).
 to the executable, such as "-nohess"}
 
 \item{...}{Additional arguments passed to \code{\link[=run]{run()}}}
+
+\item{skipfinished}{Whether to reuse an existing report in the work folder.}
 }
 \value{
-Negative log-likelihood of one jittered model
+A list with the negative log-likelihood and whether the model was skipped.
 }
 \description{
 Execute a single jittered model run

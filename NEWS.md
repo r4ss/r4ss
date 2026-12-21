@@ -8,6 +8,9 @@
 * Forecast implementation-error parameters now start after the model end year. `SS_output()` reports warning and note counts separately, explains when `DEFINITIONS` is required, and can use the original data file for older Dirichlet-Multinomial reports without a data echo.
 * Weight-at-age files without a final newline remain readable, required weight-at-age and parameter inputs are checked by `SS_read()`, and copying echo-only inputs preserves `wtatage.ss_new`.
 * `get_ss3_exe()` resolves exact release tags, keeps existing binaries if a download fails, and does not change model-directory permissions.
+* `jitter()` and `tune_comps()` no longer consume stale reports after a failed rerun. Jitters retain their requested run numbers when archiving output.
+* The relative spawning output time-series plot uses Stock Synthesis's reported biomass ratios, with estimates and intervals aligned to the spawning season.
+* The extra-test workflow pins the SS3 v3.30.26 comparison binary and external model fixtures. Checkouts without an executable skip the external model suite before downloading fixtures.
 
 # r4ss 1.56.0 (August 2026)
 

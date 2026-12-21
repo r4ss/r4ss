@@ -88,6 +88,10 @@ tune the model using an integrated method.
 Optionally, this function can automatically add these tunings to the
 appropriate files and rerun the model for the desired number of iterations.
 }
+\details{
+Requested SS3 runs must produce a new, non-empty report. On a failed run,
+tuning stops and previous reports remain in a backup folder in \code{dir}.
+}
 \section{\code{option}}{
 \subsection{Francis}{
 

@@ -193,6 +193,58 @@ test_that("retro() and populate_multiple_folders() both work", {
 
 ###############################################################################
 
+test_that("jitter isolates failed reruns and archives the requested iteration", {
+  path <- tempfile("parameter-model-")
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  files <- c("starter.ss", "data.ss", "control.ss", "forecast.ss")
+  stopifnot(all(file.copy(file.path(path_simple_small, files), path)))
+  failed <- file.path(path, "jitter2")
+  dir.create(failed)
+  writeLines("old report", file.path(failed, "Report.sso"))
+  writeLines("old summary", file.path(failed, "ss_summary.sso"))
+  writeLines("old numbered report", file.path(path, "Report2.sso"))
+  writeLines("base report", file.path(path, "Report.sso"))
+  copy_inputs <- copy_SS_inputs
+  local_mocked_bindings(
+    check_exe = function(...) list(exe = "unused"),
+    copy_SS_inputs = function(..., copy_exe) copy_inputs(..., copy_exe = FALSE),
+    run = function(dir, ..., skipfinished) {
+      stopifnot(!skipfinished, !file.exists(file.path(dir, "Report.sso")),
+        !file.exists(file.path(dir, "ss_summary.sso")))
+      if (basename(dir) == "jitter2") {
+        writeLines("partial report", file.path(dir, "Report.sso"))
+        return("model run failed")
+      }
+      stopifnot(all(file.copy(file.path(path_simple_small,
+        c("Report.sso", "ss_summary.sso")), dir)))
+      "ran model"
+    }
+  )
+  expect_warning(
+    likes <- jitter(path, Njitter = c(2, 5), jitter_fraction = 0.1,
+      printlikes = FALSE, skipfinished = FALSE),
+    "did not produce a usable new report"
+  )
+  expect_true(is.na(likes[1]))
+  expect_true(is.finite(likes[2]))
+  expect_false(file.exists(file.path(path, "Report2.sso")))
+  expect_identical(readLines(file.path(path, "Report0.sso")), "base report")
+  expect_true(file.exists(file.path(path, "Report5.sso")))
+  expect_false(file.exists(file.path(failed, "Report.sso")))
+  backups <- list.dirs(failed, recursive = FALSE)
+  expect_identical(readLines(file.path(backups, "Report2.sso")), "old numbered report")
+
+  resumed <- file.path(path, "jitter3")
+  dir.create(resumed)
+  stopifnot(all(file.copy(file.path(path_simple_small,
+    c("Report.sso", "ss_summary.sso")), resumed)))
+  result <- iterate_jitter(3, dir = path, printlikes = FALSE)
+  expect_true(result[["skipped"]])
+  expect_false(file.exists(file.path(resumed, "starter.ss")))
+  expect_equal(result[["like"]], likes[2])
+})
+
 test_that("jitter runs on simple_small model", {
   # skip if no executable in model path
   skipexe <- (!file.exists(file.path(path_simple_small, "ss3"))) &
