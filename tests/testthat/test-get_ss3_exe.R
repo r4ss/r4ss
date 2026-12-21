@@ -44,15 +44,24 @@ test_that("a short download does not replace the existing binary", {
   path <- tempfile()
   dir.create(path)
   on.exit(unlink(path, recursive = TRUE), add = TRUE)
-  target <- file.path(path, if (.Platform[["OS.type"]] == "windows") "ss3.exe" else "ss3")
+  target <- file.path(
+    path,
+    if (.Platform[["OS.type"]] == "windows") "ss3.exe" else "ss3"
+  )
   writeLines("existing executable", target)
   asset_names <- c("ss3_win.exe", "ss3_linux", "ss3_osx_arm64", "ss3_osx")
   local_mocked_bindings(
     gh = function(endpoint, tag, ...) {
-      stopifnot(endsWith(endpoint, "/releases/tags/{tag}"), identical(tag, "v3.30.26"))
-      list(tag_name = tag, assets = lapply(asset_names, function(name) {
-        list(name = name, size = 100, browser_download_url = "unused")
-      }))
+      stopifnot(
+        endsWith(endpoint, "/releases/tags/{tag}"),
+        identical(tag, "v3.30.26")
+      )
+      list(
+        tag_name = tag,
+        assets = lapply(asset_names, function(name) {
+          list(name = name, size = 100, browser_download_url = "unused")
+        })
+      )
     },
     .package = "gh"
   )

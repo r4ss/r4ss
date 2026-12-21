@@ -92,8 +92,12 @@ SSgetoutput <-
           "length of modelnames input ({length(modelnames)}) does not match number of models ({n})"
         )
       }
-      if (!is.character(modelnames) || anyNA(modelnames) ||
-        any(!nzchar(modelnames)) || anyDuplicated(modelnames)) {
+      if (
+        !is.character(modelnames) ||
+          anyNA(modelnames) ||
+          any(!nzchar(modelnames)) ||
+          anyDuplicated(modelnames)
+      ) {
         cli::cli_abort("'modelnames' must contain unique, nonempty names.")
       }
       objectnames <- modelnames

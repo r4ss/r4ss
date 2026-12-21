@@ -161,13 +161,18 @@ SS_read <- function(
 
   # read weight-at-age file if required by the model
   if (ctl[["EmpiricalWAA"]]) {
-    wtatage_file <- file.path(dir, ifelse(ss_new, "wtatage.ss_new", "wtatage.ss"))
+    wtatage_file <- file.path(
+      dir,
+      ifelse(ss_new, "wtatage.ss_new", "wtatage.ss")
+    )
     wtatage <- r4ss::SS_readwtatage(
       file = wtatage_file,
       verbose = verbose
     )
     if (is.null(wtatage) || nrow(wtatage) == 0) {
-      cli::cli_abort("The model requires weight-at-age data in {.path {wtatage_file}}.")
+      cli::cli_abort(
+        "The model requires weight-at-age data in {.path {wtatage_file}}."
+      )
     }
     return_list[["wtatage"]] <- wtatage
   } else if (read_wtatage) {
@@ -232,15 +237,23 @@ SS_read <- function(
         },
         error = function(err) {
           if (start[["init_values_src"]] == 1) {
-            cli::cli_abort("Could not read the required parameter file {.file {parfile}}.", parent = err)
+            cli::cli_abort(
+              "Could not read the required parameter file {.file {parfile}}.",
+              parent = err
+            )
           }
-          cli::cli_warn("Could not read the requested parameter file {.file {parfile}}.", parent = err)
+          cli::cli_warn(
+            "Could not read the requested parameter file {.file {parfile}}.",
+            parent = err
+          )
           NULL
         }
       )
     } else {
       if (start[["init_values_src"]] == 1) {
-        cli::cli_abort("The model requires a .par file, but none was found in {.path {dir}}.")
+        cli::cli_abort(
+          "The model requires a .par file, but none was found in {.path {dir}}."
+        )
       } else {
         cli::cli_warn("read_par = TRUE but no .par file found.")
       }

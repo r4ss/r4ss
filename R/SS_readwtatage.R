@@ -19,7 +19,10 @@ SS_readwtatage <- function(file = "wtatage.ss", verbose = TRUE) {
     tryCatch(
       readLines(file, warn = FALSE),
       error = function(err) {
-        cli::cli_warn("Could not read weight-at-age URL {.url {file}}.", parent = err)
+        cli::cli_warn(
+          "Could not read weight-at-age URL {.url {file}}.",
+          parent = err
+        )
         character()
       }
     )
@@ -59,8 +62,12 @@ SS_readwtatage <- function(file = "wtatage.ss", verbose = TRUE) {
   # check for NA is first 2 rows of 2nd column as indicator of version
   # prior to 3.30 where old models had additional number of lines input
   skip <- 1
-  if (nrow(wtatagelines) >= 3 && ncol(wtatagelines) >= 2 &&
-      all(is.na(wtatagelines[1:2, 2])) && !is.na(wtatagelines[3, 2])) {
+  if (
+    nrow(wtatagelines) >= 3 &&
+      ncol(wtatagelines) >= 2 &&
+      all(is.na(wtatagelines[1:2, 2])) &&
+      !is.na(wtatagelines[3, 2])
+  ) {
     # number of lines input is not actually used in this function
     # but included here just to clarify what that first row contains
     Nlines <- wtatagelines[1, 1]
@@ -68,9 +75,16 @@ SS_readwtatage <- function(file = "wtatage.ss", verbose = TRUE) {
   }
   # get max age on 1st line for 3.30, 2nd line for 3.24
   accuage <- wtatagelines[skip, 1]
-  if (!is.numeric(accuage) || !is.finite(accuage) || accuage < 0 ||
-      accuage != floor(accuage) || !ncol(wtatagelines) %in% (accuage + c(7, 8))) {
-    cli::cli_abort("Invalid maximum age or column count in weight-at-age file {.path {file}}.")
+  if (
+    !is.numeric(accuage) ||
+      !is.finite(accuage) ||
+      accuage < 0 ||
+      accuage != floor(accuage) ||
+      !ncol(wtatagelines) %in% (accuage + c(7, 8))
+  ) {
+    cli::cli_abort(
+      "Invalid maximum age or column count in weight-at-age file {.path {file}}."
+    )
   }
   # remainder of table skipping first 1 or 2 lines
   wtatage <- wtatagelines[-(1:skip), ]

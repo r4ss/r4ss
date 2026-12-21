@@ -432,10 +432,15 @@ retro <- function(
 
     newdir_iyr <- file.path(newdir, subdirnames[iyr])
     report <- file.path(newdir_iyr, "Report.sso")
-    if ((skipfinished && file.exists(report)) ||
-      (!overwrite && length(list.files(newdir_iyr, all.files = TRUE, no.. = TRUE)) > 0L)) {
+    if (
+      (skipfinished && file.exists(report)) ||
+        (!overwrite &&
+          length(list.files(newdir_iyr, all.files = TRUE, no.. = TRUE)) > 0L)
+    ) {
       if (verbose) {
-        cli::cli_alert_info("Leaving existing retrospective directory unchanged: {.path {newdir_iyr}}.")
+        cli::cli_alert_info(
+          "Leaving existing retrospective directory unchanged: {.path {newdir_iyr}}."
+        )
       }
       return(invisible(NULL))
     }
@@ -587,28 +592,51 @@ retro <- function(
     )
 
     # Invalidate old reports before launching so none can be mistaken for this run.
-    outputs <- file.path(newdir_iyr, c(
-      "Report.sso", "CompReport.sso", "Forecast-report.sso",
-      "covar.sso", "warning.sso", "ss_summary.sso"
-    ))
+    outputs <- file.path(
+      newdir_iyr,
+      c(
+        "Report.sso",
+        "CompReport.sso",
+        "Forecast-report.sso",
+        "covar.sso",
+        "warning.sso",
+        "ss_summary.sso"
+      )
+    )
     existing <- outputs[file.exists(outputs)]
-    if (any(dir.exists(existing)) || (length(existing) && !all(file.remove(existing)))) {
-      cli::cli_abort("Could not remove previous retrospective outputs in {.path {newdir_iyr}}.")
+    if (
+      any(dir.exists(existing)) ||
+        (length(existing) && !all(file.remove(existing)))
+    ) {
+      cli::cli_abort(
+        "Could not remove previous retrospective outputs in {.path {newdir_iyr}}."
+      )
     }
 
     completed <- FALSE
-    on.exit({
-      if (!completed && file.exists(report) && !file.remove(report)) {
-        cli::cli_warn("Could not remove the incomplete retrospective report: {.path {report}}.")
-      }
-    }, add = TRUE)
+    on.exit(
+      {
+        if (!completed && file.exists(report) && !file.remove(report)) {
+          cli::cli_warn(
+            "Could not remove the incomplete retrospective report: {.path {report}}."
+          )
+        }
+      },
+      add = TRUE
+    )
     status <- run(
-      dir = newdir_iyr, exe = exe, verbose = verbose, ...,
+      dir = newdir_iyr,
+      exe = exe,
+      verbose = verbose,
+      ...,
       skipfinished = FALSE
     )
-    completed <- identical(status, "ran model") && isTRUE(file.info(report)[["size"]] > 0)
+    completed <- identical(status, "ran model") &&
+      isTRUE(file.info(report)[["size"]] > 0)
     if (!completed) {
-      cli::cli_warn("The retrospective model run did not produce a usable report in {.path {newdir_iyr}} ({status}).")
+      cli::cli_warn(
+        "The retrospective model run did not produce a usable report in {.path {newdir_iyr}} ({status})."
+      )
     }
   })
   invisible(file.path(dir, newsubdir, subdirnames))

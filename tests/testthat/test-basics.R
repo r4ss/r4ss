@@ -42,20 +42,37 @@ test_that("SS_output distinguishes warnings, notes, and unavailable counts", {
   on.exit(unlink(path, recursive = TRUE), add = TRUE)
   stopifnot(file.copy(file.path(root, "Report.sso"), path))
   writeLines(lines, file.path(path, name))
-  output <- SS_output(path, warnfile = name, compfile = NULL, covar = FALSE, verbose = FALSE)
+  output <- SS_output(
+    path,
+    warnfile = name,
+    compfile = NULL,
+    covar = FALSE,
+    verbose = FALSE
+  )
   expect_equal(output[["Nwarnings"]], 0)
   expect_equal(output[["Nnotes"]], 1)
   expect_identical(output[["warnings"]], lines)
   SS_html(
-    output, plotdir = path, plotInfoTable = data.frame(
-      category = "Bio", file = file.path(path, "example.png"), caption = "Example"
-    ), openfile = FALSE, verbose = FALSE
+    output,
+    plotdir = path,
+    plotInfoTable = data.frame(
+      category = "Bio",
+      file = file.path(path, "example.png"),
+      caption = "Example"
+    ),
+    openfile = FALSE,
+    verbose = FALSE
   )
   html <- readLines(file.path(path, "_SS_output.html"))
   expect_true(any(grepl("Warnings: 0; Notes: 1", html, fixed = TRUE)))
   expect_true(any(grepl("x &lt; 1", html, fixed = TRUE)))
-  expect_true(is.na(SS_output(path, warn = FALSE, compfile = NULL,
-    covar = FALSE, verbose = FALSE)[["Nwarnings"]]))
+  expect_true(is.na(SS_output(
+    path,
+    warn = FALSE,
+    compfile = NULL,
+    covar = FALSE,
+    verbose = FALSE
+  )[["Nwarnings"]]))
 })
 
 test_that("SS_output explains custom reports without DEFINITIONS", {
@@ -66,8 +83,16 @@ test_that("SS_output explains custom reports without DEFINITIONS", {
   report <- readLines(file.path(root, "Report.sso"))
   report <- sub("^DEFINITIONS ", "OMITTED ", report)
   writeLines(report, file.path(path, "Report.sso"))
-  expect_error(SS_output(path, warn = FALSE, compfile = NULL, covar = FALSE,
-    verbose = FALSE), "missing the required DEFINITIONS table")
+  expect_error(
+    SS_output(
+      path,
+      warn = FALSE,
+      compfile = NULL,
+      covar = FALSE,
+      verbose = FALSE
+    ),
+    "missing the required DEFINITIONS table"
+  )
 })
 
 test_that("SS_output() generates warning when MCMC folder is missing", {
@@ -150,15 +175,30 @@ test_that("SSgetoutput preserves both models with a shared report key", {
     writeLines("nonempty", file.path(dir, "Report_same.sso"))
   }
   file.create(file.path(dirs[1], "covar_same.sso"))
-  local_mocked_bindings(SS_output = function(dir, warnfile = "warning.sso", covar, ...) {
-    if (covar) return(NULL)
+  local_mocked_bindings(SS_output = function(
+    dir,
+    warnfile = "warning.sso",
+    covar,
+    ...
+  ) {
+    if (covar) {
+      return(NULL)
+    }
     list(model_dir = dir, warning_file = warnfile)
   })
 
-  models <- SSgetoutput(dirvec = dirs, keyvec = "same", underscore = TRUE, verbose = FALSE)
+  models <- SSgetoutput(
+    dirvec = dirs,
+    keyvec = "same",
+    underscore = TRUE,
+    verbose = FALSE
+  )
   expect_length(models, 2)
   expect_false(anyDuplicated(names(models)) > 0L)
-  expect_equal(vapply(unname(models), `[[`, character(1), "model_dir"), paste0(dirs, "/"))
+  expect_equal(
+    vapply(unname(models), `[[`, character(1), "model_dir"),
+    paste0(dirs, "/")
+  )
   expect_identical(models[[1]][["warning_file"]], "warning_same.sso")
   expect_error(
     SSgetoutput(dirvec = dirs, modelnames = c("same", "same"), verbose = FALSE),
@@ -280,7 +320,12 @@ test_that("forecast allocation groups preserve the following catch table", {
   on.exit(unlink(file), add = TRUE)
   original <- file.path(example_path, "simple_small", "forecast.ss")
   forecast <- SS_readforecast(original, verbose = FALSE)
-  forecast[["ForeCatch"]] <- data.frame(year = 2013, seas = 1, fleet = 1, catch_or_F = 2)
+  forecast[["ForeCatch"]] <- data.frame(
+    year = 2013,
+    seas = 1,
+    fleet = 1,
+    catch_or_F = 2
+  )
   for (groups in list(NULL, 0, c(0, 1))) {
     forecast[["fleet_assignment_to_allocation_group"]] <- if (length(groups)) {
       data.frame(fleet = seq_along(groups), group = groups)
@@ -289,11 +334,21 @@ test_that("forecast allocation groups preserve the following catch table", {
     forecast[["allocation_among_groups"]] <- if (any(groups > 0)) {
       data.frame(year = 2014, `group 1` = 1, check.names = FALSE)
     }
-    SS_writeforecast(forecast, dir = dirname(file), file = basename(file),
-      overwrite = TRUE, verbose = FALSE)
+    SS_writeforecast(
+      forecast,
+      dir = dirname(file),
+      file = basename(file),
+      overwrite = TRUE,
+      verbose = FALSE
+    )
     result <- SS_readforecast(file, verbose = FALSE)
-    for (field in c("N_allocation_groups", "fleet_assignment_to_allocation_group",
-      "allocation_among_groups", "InputBasis", "ForeCatch")) {
+    for (field in c(
+      "N_allocation_groups",
+      "fleet_assignment_to_allocation_group",
+      "allocation_among_groups",
+      "InputBasis",
+      "ForeCatch"
+    )) {
       actual <- result[[field]]
       expected <- forecast[[field]]
       if (is.data.frame(actual) && is.data.frame(expected)) {

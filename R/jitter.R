@@ -137,8 +137,13 @@ jitter <- function(
     dir <- mydir
   }
 
-  if (!is.numeric(Njitter) || !length(Njitter) || any(!is.finite(Njitter)) ||
-      any(Njitter < 1 | Njitter != floor(Njitter)) || anyDuplicated(Njitter)) {
+  if (
+    !is.numeric(Njitter) ||
+      !length(Njitter) ||
+      any(!is.finite(Njitter)) ||
+      any(Njitter < 1 | Njitter != floor(Njitter)) ||
+      anyDuplicated(Njitter)
+  ) {
     cli::cli_abort("{.arg Njitter} must contain distinct positive integers.")
   }
   if (length(Njitter) == 1L) {
@@ -202,7 +207,13 @@ jitter <- function(
     folder <- file.path(dir, paste0("jitter", i))
     sources <- list.files(folder, pattern = jitter_output_pattern)
     dest <- numbered_ss_outputs(sources, i)
-    if (!all(file.copy(file.path(folder, sources), file.path(dir, dest), overwrite = TRUE))) {
+    if (
+      !all(file.copy(
+        file.path(folder, sources),
+        file.path(dir, dest),
+        overwrite = TRUE
+      ))
+    ) {
       cli::cli_abort("Could not save all outputs from {.path {folder}}.")
     }
     if (!results[[j]][["skipped"]]) {
@@ -250,21 +261,28 @@ iterate_jitter <- function(
 ) {
   jitter_dir <- file.path(dir, paste0("jitter", i))
   report_path <- file.path(jitter_dir, "Report.sso")
-  skipped <- skipfinished && isTRUE(file.info(report_path)[["size"]] > 0) &&
+  skipped <- skipfinished &&
+    isTRUE(file.info(report_path)[["size"]] > 0) &&
     !dir.exists(report_path)
   if (!skipped) {
     if (init_values_src == 1 && is.na(get_par_name(dir, verbose = FALSE))) {
-      cli::cli_abort("No parameter file was found in {.path {dir}} to initialize jitter {i}.")
+      cli::cli_abort(
+        "No parameter file was found in {.path {dir}} to initialize jitter {i}."
+      )
     }
-    if (!copy_SS_inputs(
-      dir.old = dir,
-      dir.new = jitter_dir,
-      overwrite = TRUE,
-      verbose = verbose,
-      copy_exe = TRUE,
-      copy_par = as.logical(init_values_src)
-    )) {
-      cli::cli_abort("Could not copy inputs for jitter {i} to {.path {jitter_dir}}.")
+    if (
+      !copy_SS_inputs(
+        dir.old = dir,
+        dir.new = jitter_dir,
+        overwrite = TRUE,
+        verbose = verbose,
+        copy_exe = TRUE,
+        copy_par = as.logical(init_values_src)
+      )
+    ) {
+      cli::cli_abort(
+        "Could not copy inputs for jitter {i} to {.path {jitter_dir}}."
+      )
     }
 
     if (verbose) {
@@ -276,15 +294,30 @@ iterate_jitter <- function(
       Sys.sleep(i)
     }
     suffix <- paste0(i, "\\.sso$")
-    archived <- list.files(dir, pattern = paste0("[[:alpha:]]", suffix, "|\\.par_", suffix))
+    archived <- list.files(
+      dir,
+      pattern = paste0("[[:alpha:]]", suffix, "|\\.par_", suffix)
+    )
     original <- sub(paste0("_?", suffix), "", archived)
     sso <- !endsWith(original, ".par")
     original[sso] <- paste0(original[sso], ".sso")
     archived <- archived[grepl(jitter_output_pattern, original)]
-    outputs <- list.files(jitter_dir, pattern = jitter_output_pattern, full.names = TRUE)
+    outputs <- list.files(
+      jitter_dir,
+      pattern = jitter_output_pattern,
+      full.names = TRUE
+    )
     previous <- c(file.path(dir, archived), outputs[!endsWith(outputs, ".par")])
-    if (!run_fresh_report(jitter_dir, exe = exe, verbose = verbose, extras = extras, ...,
-      previous = previous)) {
+    if (
+      !run_fresh_report(
+        jitter_dir,
+        exe = exe,
+        verbose = verbose,
+        extras = extras,
+        ...,
+        previous = previous
+      )
+    ) {
       return(list(like = NA_real_, skipped = FALSE))
     }
   }

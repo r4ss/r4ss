@@ -352,8 +352,14 @@ SS_html <- function(
           "Notes" = replist[["Nnotes"]]
         )
         if (length(counts)) {
-          cat("<p>", paste0(names(counts), ": ", counts, collapse = "; "),
-            "</p>\n\n", sep = "", file = htmlfile, append = TRUE)
+          cat(
+            "<p>",
+            paste0(names(counts), ": ", counts, collapse = "; "),
+            "</p>\n\n",
+            sep = "",
+            file = htmlfile,
+            append = TRUE
+          )
         }
         diagnostics <- replist[["warnings"]]
         if (any(!is.na(diagnostics))) {
@@ -361,10 +367,19 @@ SS_html <- function(
           diagnostics <- gsub("<", "&lt;", diagnostics, fixed = TRUE)
           diagnostics <- gsub(">", "&gt;", diagnostics, fixed = TRUE)
           if (length(diagnostics) > 20L) {
-            diagnostics <- c(head(diagnostics, 20L), "Additional lines are in warning.sso.")
+            diagnostics <- c(
+              head(diagnostics, 20L),
+              "Additional lines are in warning.sso."
+            )
           }
-          cat("<pre>", diagnostics, "</pre>\n", sep = "\n",
-            file = htmlfile, append = TRUE)
+          cat(
+            "<pre>",
+            diagnostics,
+            "</pre>\n",
+            sep = "\n",
+            file = htmlfile,
+            append = TRUE
+          )
         }
       }
     } else if (category == "DiagnosticTables") {

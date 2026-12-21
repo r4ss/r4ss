@@ -16,7 +16,11 @@ if (has_exe) {
   if (!isTRUE(copied)) {
     stop("Could not stage the SS3 test models.")
   }
-  mods <- list.dirs(file.path(models_path, "models"), full.names = FALSE, recursive = FALSE)
+  mods <- list.dirs(
+    file.path(models_path, "models"),
+    full.names = FALSE,
+    recursive = FALSE
+  )
 } else {
   mods <- "external fixtures"
 }

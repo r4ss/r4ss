@@ -457,7 +457,8 @@ SS_readforecast <- function(
         name = "fleet_assignment_to_allocation_group"
       )
       forelist[["N_allocation_groups"]] <- max(
-        0, forelist[["fleet_assignment_to_allocation_group"]][["group"]]
+        0,
+        forelist[["fleet_assignment_to_allocation_group"]][["group"]]
       )
       if (forelist[["N_allocation_groups"]] > 0) {
         forelist <- add_df(

@@ -45,7 +45,12 @@ test_that("Test comment column is created and blank lines are okay", {
 })
 
 test_that("weight-at-age input does not require a final newline", {
-  original <- system.file("extdata", "simple_small", "wtatage.ss_new", package = "r4ss")
+  original <- system.file(
+    "extdata",
+    "simple_small",
+    "wtatage.ss_new",
+    package = "r4ss"
+  )
   truncated <- tempfile()
   on.exit(unlink(truncated), add = TRUE)
   writeChar(paste(readLines(original), collapse = "\n"), truncated, eos = NULL)

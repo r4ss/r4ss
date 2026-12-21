@@ -148,15 +148,24 @@ test_that("SS_write protects existing and incomplete model inputs", {
   missing_par <- inputs
   missing_par[["start"]][["init_values_src"]] <- 1
   missing_par["par"] <- list(NULL)
-  expect_error(SS_write(missing_par, dir = path, overwrite = TRUE), "missing.*par")
+  expect_error(
+    SS_write(missing_par, dir = path, overwrite = TRUE),
+    "missing.*par"
+  )
 
   missing_waa <- inputs
   missing_waa[["ctl"]][["EmpiricalWAA"]] <- 1
-  expect_error(SS_write(missing_waa, dir = path, overwrite = TRUE), "missing.*wtatage")
+  expect_error(
+    SS_write(missing_waa, dir = path, overwrite = TRUE),
+    "missing.*wtatage"
+  )
 
   invalid_par <- inputs
   invalid_par[["par"]][["MG_parms"]] <- c(1, 2)
-  expect_error(SS_write(invalid_par, dir = path, overwrite = TRUE), "dimensions")
+  expect_error(
+    SS_write(invalid_par, dir = path, overwrite = TRUE),
+    "dimensions"
+  )
   expect_identical(readLines(parfile), "original parameters")
   expect_identical(list.files(path), basename(parfile))
 
@@ -180,11 +189,18 @@ test_that("SS_writestarter does not close the caller's output sink", {
   log <- file.path(path, "caller.log")
   depth <- sink.number()
   sink(log)
-  on.exit({
-    if (sink.number() > depth) sink()
-  }, add = TRUE, after = FALSE)
+  on.exit(
+    {
+      if (sink.number() > depth) sink()
+    },
+    add = TRUE,
+    after = FALSE
+  )
   SS_writestarter(starter, dir = path, verbose = FALSE)
-  expect_error(SS_writestarter(starter, dir = path, verbose = FALSE), "file exists")
+  expect_error(
+    SS_writestarter(starter, dir = path, verbose = FALSE),
+    "file exists"
+  )
   expect_equal(sink.number(), depth + 1L)
   cat("still logging\n")
   sink()
@@ -240,7 +256,11 @@ test_that("SS_read rejects a missing required parameter file", {
   starter <- SS_readstarter(file.path(path, "starter.ss"), verbose = FALSE)
   starter[["init_values_src"]] <- 1
   SS_writestarter(starter, dir = path, overwrite = TRUE, verbose = FALSE)
-  expect_error(SS_read(path, verbose = FALSE), "model requires a .par file", fixed = TRUE)
+  expect_error(
+    SS_read(path, verbose = FALSE),
+    "model requires a .par file",
+    fixed = TRUE
+  )
 })
 
 test_that("morph composition cannot silently corrupt a data file", {
@@ -251,14 +271,25 @@ test_that("morph composition cannot silently corrupt a data file", {
   lines <- readLines(original)
   i <- grep("morphcomp data", lines, fixed = TRUE)
   lines[i] <- "1 # morphcomp data"
-  writeLines(append(lines, c("2 2 0.001", "2000 1 1 0 10 0.4 0.6",
-    "2001 1 1 0 10 0.5 0.5"), after = i), input)
-  expect_error(SS_readdat(input, verbose = FALSE), "Morph-composition data are not supported")
+  writeLines(
+    append(
+      lines,
+      c("2 2 0.001", "2000 1 1 0 10 0.4 0.6", "2001 1 1 0 10 0.5 0.5"),
+      after = i
+    ),
+    input
+  )
+  expect_error(
+    SS_readdat(input, verbose = FALSE),
+    "Morph-composition data are not supported"
+  )
   data <- SS_readdat(original, verbose = FALSE)
   data[["morphcomp_data"]] <- 1
   before <- readLines(input)
-  expect_error(SS_writedat(data, input, overwrite = TRUE, verbose = FALSE),
-    "Morph-composition data are not supported")
+  expect_error(
+    SS_writedat(data, input, overwrite = TRUE, verbose = FALSE),
+    "Morph-composition data are not supported"
+  )
   expect_identical(readLines(input), before)
 })
 
@@ -270,11 +301,18 @@ test_that("echo-only folders retain their weight-at-age input when copied", {
   source <- file.path(folder, "input", "model")
   dir.create(source, recursive = TRUE)
   files <- c("starter.ss", "data.ss", "control.ss", "forecast.ss")
-  stopifnot(all(file.copy(file.path(root, files), file.path(source, paste0(files, "_new")))))
+  stopifnot(all(file.copy(
+    file.path(root, files),
+    file.path(source, paste0(files, "_new"))
+  )))
   stopifnot(file.copy(file.path(root, "wtatage.ss_new"), source))
   target <- file.path(folder, "output")
-  populate_multiple_folders(file.path(folder, "input"), target,
-    use_ss_new = TRUE, verbose = FALSE)
+  populate_multiple_folders(
+    file.path(folder, "input"),
+    target,
+    use_ss_new = TRUE,
+    verbose = FALSE
+  )
   expect_identical(
     readLines(file.path(target, "model", "wtatage.ss")),
     readLines(file.path(source, "wtatage.ss_new"))

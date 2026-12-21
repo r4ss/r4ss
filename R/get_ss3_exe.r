@@ -22,9 +22,16 @@ get_ss3_exe <- function(dir = getwd(), version = NULL) {
   if (!dir.exists(dir)) {
     cli::cli_abort("Directory does not exist: {.path {dir}}.")
   }
-  if (!is.null(version) &&
-      (!is.character(version) || length(version) != 1L || is.na(version) || !nzchar(version))) {
-    cli::cli_abort("{.arg version} must be a single non-empty release tag or NULL.")
+  if (
+    !is.null(version) &&
+      (!is.character(version) ||
+        length(version) != 1L ||
+        is.na(version) ||
+        !nzchar(version))
+  ) {
+    cli::cli_abort(
+      "{.arg version} must be a single non-empty release tag or NULL."
+    )
   }
 
   windows <- .Platform[["OS.type"]] == "windows"
@@ -47,31 +54,56 @@ get_ss3_exe <- function(dir = getwd(), version = NULL) {
     token <- NA_character_
   }
   release <- if (is.null(version)) {
-    gh::gh("GET /repos/nmfs-ost/ss3-source-code/releases/latest", .token = token)
+    gh::gh(
+      "GET /repos/nmfs-ost/ss3-source-code/releases/latest",
+      .token = token
+    )
   } else {
-    gh::gh("GET /repos/nmfs-ost/ss3-source-code/releases/tags/{tag}", tag = version, .token = token)
+    gh::gh(
+      "GET /repos/nmfs-ost/ss3-source-code/releases/tags/{tag}",
+      tag = version,
+      .token = token
+    )
   }
   tag <- release[["tag_name"]]
-  available <- setNames(release[["assets"]], vapply(release[["assets"]], `[[`, character(1), "name"))
+  available <- setNames(
+    release[["assets"]],
+    vapply(release[["assets"]], `[[`, character(1), "name")
+  )
   selected <- intersect(assets, names(available))
   if (!length(selected)) {
-    cli::cli_abort("SS3 release {.val {tag}} lacks a compatible asset. Expected: {.file {assets}}.")
+    cli::cli_abort(
+      "SS3 release {.val {tag}} lacks a compatible asset. Expected: {.file {assets}}."
+    )
   }
   asset <- available[[selected[1]]]
   target <- file.path(dir, if (windows) "ss3.exe" else "ss3")
   if (dir.exists(target)) {
-    cli::cli_abort("Cannot replace a directory with the SS3 binary: {.path {target}}.")
+    cli::cli_abort(
+      "Cannot replace a directory with the SS3 binary: {.path {target}}."
+    )
   }
   staged <- tempfile("ss3-download-", tmpdir = dir)
   on.exit(unlink(staged), add = TRUE)
-  status <- utils::download.file(asset[["browser_download_url"]], staged, mode = "wb", quiet = TRUE)
+  status <- utils::download.file(
+    asset[["browser_download_url"]],
+    staged,
+    mode = "wb",
+    quiet = TRUE
+  )
   size <- file.info(staged)[["size"]]
-  if (!identical(as.integer(status), 0L) ||
-      !isTRUE(size > 0 && size == asset[["size"]])) {
-    cli::cli_abort("The downloaded SS3 asset is incomplete: {.file {asset[['name']]}}.")
+  if (
+    !identical(as.integer(status), 0L) ||
+      !isTRUE(size > 0 && size == asset[["size"]])
+  ) {
+    cli::cli_abort(
+      "The downloaded SS3 asset is incomplete: {.file {asset[['name']]}}."
+    )
   }
   if (!windows && !Sys.chmod(staged, mode = "0755")) {
-    cli::cli_abort("Could not make the SS3 binary executable: {.path {staged}}.")
+    cli::cli_abort(
+      "Could not make the SS3 binary executable: {.path {staged}}."
+    )
   }
   if (!file.rename(staged, target)) {
     cli::cli_abort("Could not install the SS3 binary at {.path {target}}.")

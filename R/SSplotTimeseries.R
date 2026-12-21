@@ -239,19 +239,29 @@ SSplotTimeseries <-
         ylab <- labels[6]
         if (subplot == 9) {
           rows <- which(ts[["Seas"]] == spawnseas)
-          ratio <- match(paste0("Bratio_", ts[["Yr"]][rows]), derived_quants[["Label"]])
+          ratio <- match(
+            paste0("Bratio_", ts[["Yr"]][rows]),
+            derived_quants[["Label"]]
+          )
           yvals[rows] <- derived_quants[["Value"]][ratio]
           if (!any(is.finite(yvals[plot2 | plot3]))) {
-            cli::cli_warn("Skipping relative spawning output: no Bratio estimates for the selected years.")
+            cli::cli_warn(
+              "Skipping relative spawning output: no Bratio estimates for the selected years."
+            )
             return(invisible(NULL))
           }
           if (replist[["Bratio_label"]] != "B/B_0") {
             ylab <- paste0(labels[12], ": ", replist[["Bratio_label"]])
           }
         } else {
-          virgin <- timeseries[timeseries[["Era"]] == "VIRG" &
-            timeseries[["Seas"]] == spawnseas, ]
-          denominator <- virgin[["SpawnBio"]][match(ts[["Area"]], virgin[["Area"]])]
+          virgin <- timeseries[
+            timeseries[["Era"]] == "VIRG" &
+              timeseries[["Seas"]] == spawnseas,
+          ]
+          denominator <- virgin[["SpawnBio"]][match(
+            ts[["Area"]],
+            virgin[["Area"]]
+          )]
           usable <- is.finite(denominator) & denominator > 0
           yvals[usable] <- ts[["SpawnBio"]][usable] / denominator[usable]
         }
@@ -347,7 +357,9 @@ SSplotTimeseries <-
 
         # correct ymax value for plot 10 (other plots may need it too)
         if (subplot == 10) {
-          displayed <- ts[["Area"]] %in% areas & ts[["Seas"]] == spawnseas &
+          displayed <- ts[["Area"]] %in%
+            areas &
+            ts[["Seas"]] == spawnseas &
             ts[["period"]] %in% c("time", "fore")
           ymax <- max(1, yvals[displayed], na.rm = TRUE)
         }
@@ -416,7 +428,8 @@ SSplotTimeseries <-
           if (subplot == 9) {
             spawning <- ts[ts[["Seas"]] == spawnseas, ]
             stdtable[["YrSeas"]] <- spawning[["YrSeas"]][match(
-              stdtable[["Yr"]], spawning[["Yr"]]
+              stdtable[["Yr"]],
+              spawning[["Yr"]]
             )]
           } else if (ts[["YrSeas"]][1] == ts[["Yr"]][1]) {
             stdtable[["YrSeas"]] <- stdtable[["Yr"]]
@@ -451,7 +464,11 @@ SSplotTimeseries <-
               "{max(stdtable[['Yr']])} is the last year with uncertainty in Report file, but {max(ts[['YrSeas']])} is last year of time series. Consider changing starter file input for 'max yr for sdreport outputs' to -2"
             )
           }
-          std_time <- if (subplot == 9) stdtable[["YrSeas"]] else stdtable[["Yr"]]
+          std_time <- if (subplot == 9) {
+            stdtable[["YrSeas"]]
+          } else {
+            stdtable[["Yr"]]
+          }
           stdtable <- stdtable[which(std_time >= minyr & std_time <= maxyr), ]
         }
       }
@@ -692,7 +709,11 @@ SSplotTimeseries <-
               ## stdtable[["plot3"]] <- plot3
             }
             if (subplot %in% c(7, 9)) {
-              std_x <- if (subplot == 9) stdtable[["YrSeas"]] else stdtable[["Yr"]]
+              std_x <- if (subplot == 9) {
+                stdtable[["YrSeas"]]
+              } else {
+                stdtable[["Yr"]]
+              }
               # add lines for main period
               lines(
                 std_x[plot2],

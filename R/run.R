@@ -157,10 +157,22 @@ run <- function(
 
 run_fresh_report <- function(dir, ..., previous = character()) {
   report <- file.path(dir, "Report.sso")
-  previous <- unique(c(file.path(dir, c(
-    "Report.sso", "CompReport.sso", "Forecast-report.sso",
-    "covar.sso", "cor.sso", "warning.sso", "ss_summary.sso", "admodel.hes"
-  )), previous))
+  previous <- unique(c(
+    file.path(
+      dir,
+      c(
+        "Report.sso",
+        "CompReport.sso",
+        "Forecast-report.sso",
+        "covar.sso",
+        "cor.sso",
+        "warning.sso",
+        "ss_summary.sso",
+        "admodel.hes"
+      )
+    ),
+    previous
+  ))
   previous <- previous[file.exists(previous)]
   if (any(dir.exists(previous))) {
     cli::cli_abort("A directory occupies an SS3 output path in {.path {dir}}.")
@@ -168,31 +180,45 @@ run_fresh_report <- function(dir, ..., previous = character()) {
   backup <- tempfile("previous-ss3-output-", tmpdir = dir)
   completed <- FALSE
   launched <- FALSE
-  on.exit({
-    if (completed) {
-      unlink(backup, recursive = TRUE)
-    } else {
-      if (launched && file.exists(report) && !file.remove(report)) {
-        cli::cli_warn("Could not remove the incomplete report {.path {report}}.")
+  on.exit(
+    {
+      if (completed) {
+        unlink(backup, recursive = TRUE)
+      } else {
+        if (launched && file.exists(report) && !file.remove(report)) {
+          cli::cli_warn(
+            "Could not remove the incomplete report {.path {report}}."
+          )
+        }
+        if (dir.exists(backup)) {
+          cli::cli_alert_info(
+            "Previous SS3 outputs were saved in {.path {backup}}."
+          )
+        }
       }
-      if (dir.exists(backup)) {
-        cli::cli_alert_info("Previous SS3 outputs were saved in {.path {backup}}.")
-      }
-    }
-  }, add = TRUE)
+    },
+    add = TRUE
+  )
   if (length(previous)) {
-    if (!dir.create(backup) ||
-        !all(file.rename(previous, file.path(backup, basename(previous))))) {
-      cli::cli_abort("Could not set aside previous SS3 outputs in {.path {dir}}.")
+    if (
+      !dir.create(backup) ||
+        !all(file.rename(previous, file.path(backup, basename(previous))))
+    ) {
+      cli::cli_abort(
+        "Could not set aside previous SS3 outputs in {.path {dir}}."
+      )
     }
   }
 
   launched <- TRUE
   status <- run(dir = dir, ..., skipfinished = FALSE)
-  completed <- identical(status, "ran model") && isTRUE(file.info(report)[["size"]] > 0) &&
+  completed <- identical(status, "ran model") &&
+    isTRUE(file.info(report)[["size"]] > 0) &&
     !dir.exists(report)
   if (!completed) {
-    cli::cli_warn("SS3 did not produce a usable new report in {.path {dir}} ({status}).")
+    cli::cli_warn(
+      "SS3 did not produce a usable new report in {.path {dir}} ({status})."
+    )
   }
   completed
 }

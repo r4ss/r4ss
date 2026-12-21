@@ -376,7 +376,9 @@ profile <- function(
 
   parfile <- get_par_name(dir)
   if (usepar && is.na(parfile)) {
-    cli::cli_abort("No parameter file was found in {.path {dir}} for {.code usepar = TRUE}.")
+    cli::cli_abort(
+      "No parameter file was found in {.path {dir}} for {.code usepar = TRUE}."
+    )
   }
 
   # read starter file to get input file names and check various things
@@ -435,18 +437,30 @@ profile <- function(
   )
 
   parfiles <- unique(c(parfile[!is.na(parfile)], "ss3.par", "ss.par"))
-  outputs <- c("Report.sso", "CompReport.sso", "covar.sso", "warning.sso", "admodel.hes", parfiles)
+  outputs <- c(
+    "Report.sso",
+    "CompReport.sso",
+    "covar.sso",
+    "warning.sso",
+    "admodel.hes",
+    parfiles
+  )
   saved_outputs <- function(i) {
-    file.path(dir, c(
-      paste0(c("Report", "CompReport", "covar", "warning"), i, ".sso"),
-      paste0("admodel", i, ".hes"),
-      paste0(parfiles, "_", i, ".sso")
-    ))
+    file.path(
+      dir,
+      c(
+        paste0(c("Report", "CompReport", "covar", "warning"), i, ".sso"),
+        paste0("admodel", i, ".hes"),
+        paste0(parfiles, "_", i, ".sso")
+      )
+    )
   }
   remove_outputs <- function(paths) {
     paths <- paths[file.exists(paths)]
     if (any(dir.exists(paths)) || (length(paths) && !all(file.remove(paths)))) {
-      cli::cli_abort("Could not remove previous profile outputs: {.path {paths}}.")
+      cli::cli_abort(
+        "Could not remove previous profile outputs: {.path {paths}}."
+      )
     }
   }
 
@@ -474,15 +488,19 @@ profile <- function(
         newvals <- as.numeric(profilevec[i, ])
       }
       remove_outputs(file.path(profile_dir, outputs))
-      if (!copy_SS_inputs(
-        dir.old = dir,
-        dir.new = profile_dir,
-        overwrite = TRUE,
-        copy_exe = exe_path[["path"]] == dir,
-        copy_par = usepar,
-        verbose = verbose
-      )) {
-        cli::cli_abort("Could not copy inputs for profile run {i} to {.path {profile_dir}}.")
+      if (
+        !copy_SS_inputs(
+          dir.old = dir,
+          dir.new = profile_dir,
+          overwrite = TRUE,
+          copy_exe = exe_path[["path"]] == dir,
+          copy_par = usepar,
+          verbose = verbose
+        )
+      ) {
+        cli::cli_abort(
+          "Could not copy inputs for profile run {i} to {.path {profile_dir}}."
+        )
       }
       SS_changepars(
         dir = profile_dir,
@@ -565,16 +583,30 @@ profile <- function(
         remove_outputs(saved_outputs(i))
       }
       goodrep <- FALSE
-      on.exit({
-        if (!goodrep && file.exists(repfile_loc) && !file.remove(repfile_loc)) {
-          cli::cli_warn("Could not remove the incomplete profile report: {.path {repfile_loc}}.")
-        }
-      }, add = TRUE)
+      on.exit(
+        {
+          if (
+            !goodrep && file.exists(repfile_loc) && !file.remove(repfile_loc)
+          ) {
+            cli::cli_warn(
+              "Could not remove the incomplete profile report: {.path {repfile_loc}}."
+            )
+          }
+        },
+        add = TRUE
+      )
       status <- run(
-        dir = profile_dir, verbose = verbose, exe = exe, ..., skipfinished = FALSE
+        dir = profile_dir,
+        verbose = verbose,
+        exe = exe,
+        ...,
+        skipfinished = FALSE
       )
       # look for non-zero report file and read LIKELIHOOD table
-      if (identical(status, "ran model") && isTRUE(file.info(repfile_loc)[["size"]] > 0)) {
+      if (
+        identical(status, "ran model") &&
+          isTRUE(file.info(repfile_loc)[["size"]] > 0)
+      ) {
         # read first 400 lines of Report.sso
         Rep <- readLines(repfile_loc, n = 400)
         # check for convergence
@@ -610,7 +642,9 @@ profile <- function(
           )
         }
       } else {
-        cli::cli_warn("Profile run {i} did not produce a usable report in {.path {profile_dir}} ({status}).")
+        cli::cli_warn(
+          "Profile run {i} did not produce a usable report in {.path {profile_dir}} ({status})."
+        )
         converged <- FALSE
         max_grad <- NA_real_
         likevec <- NULL
@@ -637,7 +671,13 @@ profile <- function(
     if (saveoutput) {
       sources <- file.path(profile_dir, outputs)
       present <- file.exists(sources)
-      if (!all(file.copy(sources[present], saved_outputs(i)[present], overwrite = overwrite))) {
+      if (
+        !all(file.copy(
+          sources[present],
+          saved_outputs(i)[present],
+          overwrite = overwrite
+        ))
+      ) {
         cli::cli_abort("Could not save all outputs from {.path {profile_dir}}.")
       }
     }
@@ -646,9 +686,17 @@ profile <- function(
 
   # organize output data frame
   template <- res_clean[[which(goodrep)[1]]][["likevec"]]
-  liketable <- as.data.frame(t(vapply(res_clean, function(x) {
-    if (x[["goodrep"]]) x[["likevec"]][names(template)] else template * NA_real_
-  }, template)))
+  liketable <- as.data.frame(t(vapply(
+    res_clean,
+    function(x) {
+      if (x[["goodrep"]]) {
+        x[["likevec"]][names(template)]
+      } else {
+        template * NA_real_
+      }
+    },
+    template
+  )))
   bigtable <- cbind(
     Value = profilevec[whichruns[res_keep]],
     converged = sapply(res_clean, function(x) x[["converged"]]),

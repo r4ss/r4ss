@@ -59,10 +59,15 @@ SS_writestarter <- function(
   }
   zz <- file(outfile, open = "at")
   sink_depth <- sink.number()
-  on.exit({
-    if (sink.number() > sink_depth) sink()
-    close(zz)
-  }, add = TRUE)
+  on.exit(
+    {
+      if (sink.number() > sink_depth) {
+        sink()
+      }
+      close(zz)
+    },
+    add = TRUE
+  )
   sink(zz)
 
   # simple function to clean up many repeated commands

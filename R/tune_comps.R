@@ -239,7 +239,9 @@ tune_comps <- function(
   # check inputs
   option <- match.arg(option, several.ok = FALSE)
   rerun <- function() {
-    if (!run_fresh_report(dir, exe = exe, extras = extras, verbose = verbose, ...)) {
+    if (
+      !run_fresh_report(dir, exe = exe, extras = extras, verbose = verbose, ...)
+    ) {
       cli::cli_abort("Composition tuning stopped because the SS3 rerun failed.")
     }
   }

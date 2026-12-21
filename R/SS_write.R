@@ -56,11 +56,17 @@ SS_write <- function(inputlist, dir = "", overwrite = FALSE, verbose = FALSE) {
     parfile <- inputlist[["par"]][["parfile"]]
     filenames[["par"]] <- if (is.null(parfile)) "ss3.par" else parfile
   }
-  invalid <- !vapply(filenames, function(x) {
-    is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)
-  }, logical(1))
+  invalid <- !vapply(
+    filenames,
+    function(x) {
+      is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)
+    },
+    logical(1)
+  )
   if (any(invalid)) {
-    cli::cli_abort("Missing or invalid filename for {.val {names(filenames)[invalid]}}.")
+    cli::cli_abort(
+      "Missing or invalid filename for {.val {names(filenames)[invalid]}}."
+    )
   }
   filenames <- unlist(filenames)
   # Stage using fixed names, independent of any paths in starter.ss.
@@ -76,10 +82,14 @@ SS_write <- function(inputlist, dir = "", overwrite = FALSE, verbose = FALSE) {
     cli::cli_abort("Model input filenames must resolve to distinct files.")
   }
   if (any(dir.exists(targets))) {
-    cli::cli_abort("Input destination is a directory: {.path {targets[dir.exists(targets)]}}.")
+    cli::cli_abort(
+      "Input destination is a directory: {.path {targets[dir.exists(targets)]}}."
+    )
   }
   if (!overwrite && any(file.exists(targets))) {
-    cli::cli_abort("File exists; set overwrite = TRUE to replace: {.path {targets[file.exists(targets)]}}.")
+    cli::cli_abort(
+      "File exists; set overwrite = TRUE to replace: {.path {targets[file.exists(targets)]}}."
+    )
   }
 
   stage <- tempfile("r4ss-inputs-")
@@ -91,16 +101,26 @@ SS_write <- function(inputlist, dir = "", overwrite = FALSE, verbose = FALSE) {
   names(staged) <- names(filenames)
 
   r4ss::SS_writestarter(
-    inputlist[["start"]], dir = stage, file = "start", verbose = verbose
+    inputlist[["start"]],
+    dir = stage,
+    file = "start",
+    verbose = verbose
   )
   r4ss::SS_writedat(
-    inputlist[["dat"]], outfile = staged[["dat"]], verbose = verbose
+    inputlist[["dat"]],
+    outfile = staged[["dat"]],
+    verbose = verbose
   )
   r4ss::SS_writectl(
-    inputlist[["ctl"]], outfile = staged[["ctl"]], verbose = verbose
+    inputlist[["ctl"]],
+    outfile = staged[["ctl"]],
+    verbose = verbose
   )
   r4ss::SS_writeforecast(
-    inputlist[["fore"]], dir = stage, file = "fore", verbose = verbose
+    inputlist[["fore"]],
+    dir = stage,
+    file = "fore",
+    verbose = verbose
   )
   if ("wtatage" %in% required) {
     r4ss::SS_writewtatage(
@@ -117,7 +137,10 @@ SS_write <- function(inputlist, dir = "", overwrite = FALSE, verbose = FALSE) {
       r4ss::SS_writepar_3.30
     }
     write_par(
-      inputlist[["par"]], staged[["par"]], overwrite = FALSE, verbose = verbose
+      inputlist[["par"]],
+      staged[["par"]],
+      overwrite = FALSE,
+      verbose = verbose
     )
   }
 
@@ -127,7 +150,9 @@ SS_write <- function(inputlist, dir = "", overwrite = FALSE, verbose = FALSE) {
   parents <- unique(dirname(targets))
   missing_parents <- parents[!dir.exists(parents)]
   if (length(missing_parents)) {
-    cli::cli_abort("Destination parent directory is missing: {.path {missing_parents}}.")
+    cli::cli_abort(
+      "Destination parent directory is missing: {.path {missing_parents}}."
+    )
   }
   for (i in seq_along(targets)) {
     if (!file.copy(staged[[i]], targets[[i]], overwrite = overwrite)) {

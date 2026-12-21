@@ -583,19 +583,30 @@ SS_output <-
       } else {
         # read warning.sso file
         warnlines <- readLines(warnname, warn = FALSE)
-        counts <- regmatches(warnlines, regexec(
-          "^\\s*([0-9]+)\\s+warnings?\\s+and\\s+([0-9]+)\\s+notes?\\s*$",
-          warnlines
-        ))
+        counts <- regmatches(
+          warnlines,
+          regexec(
+            "^\\s*([0-9]+)\\s+warnings?\\s+and\\s+([0-9]+)\\s+notes?\\s*$",
+            warnlines
+          )
+        )
         counts <- Filter(length, counts)
         if (length(counts)) {
           last <- tail(counts, 1)[[1]]
           nwarnings <- as.integer(last[2])
           nnotes <- as.integer(last[3])
         } else {
-          legacy <- grep("^\\s*N warnings:\\s*[0-9]+\\s*$", warnlines, value = TRUE)
+          legacy <- grep(
+            "^\\s*N warnings:\\s*[0-9]+\\s*$",
+            warnlines,
+            value = TRUE
+          )
           if (length(legacy)) {
-            nwarnings <- as.integer(sub("^\\s*N warnings:\\s*", "", tail(legacy, 1)))
+            nwarnings <- as.integer(sub(
+              "^\\s*N warnings:\\s*",
+              "",
+              tail(legacy, 1)
+            ))
           }
         }
         if (verbose && length(warnlines)) {
@@ -2934,14 +2945,20 @@ consider increasing 'aalmaxbinrange' to designate some of these data as conditio
               "Dirichlet-Multinomial output requires a data echo or starter.ss and its original data file in {.path {dir}}."
             )
           }
-          datname <- SS_readstarter(starter_path, verbose = verbose)[["datfile"]]
+          datname <- SS_readstarter(starter_path, verbose = verbose)[[
+            "datfile"
+          ]]
           if (file_is_empty(file.path(dir, datname))) {
             cli::cli_abort(
               "Dirichlet-Multinomial output requires the original data file {.file {datname}} named in starter.ss because the data echo is missing or empty."
             )
           }
         }
-        datfile <- SS_readdat(file.path(dir, datname), version = "3.30", verbose = verbose)
+        datfile <- SS_readdat(
+          file.path(dir, datname),
+          version = "3.30",
+          verbose = verbose
+        )
 
         age_data_info <- datfile[["age_info"]]
         len_data_info <- datfile[["len_info"]]
