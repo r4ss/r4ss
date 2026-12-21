@@ -82,11 +82,12 @@ jobs:
         
       - name: Test coverage
         run: |
-          covr::codecov(
+          cov <- covr::package_coverage(
             quiet = FALSE,
             clean = FALSE,
             install_path = file.path(normalizePath(Sys.getenv("RUNNER_TEMP"), winslash = "/"), "r4ss")
           )
+          print(cov)
         shell: Rscript {0}
   
       - name: Show testthat output
