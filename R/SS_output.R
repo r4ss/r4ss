@@ -691,7 +691,10 @@ SS_output <-
           if (length(header_row) == 0 || is.na(header_row)) {
             return(NULL)
           }
-          header <- as.character(unlist(rawdefs[header_row, ], use.names = FALSE))
+          header <- as.character(unlist(
+            rawdefs[header_row, ],
+            use.names = FALSE
+          ))
         } else {
           header_row <- row
           header <- get.def.values(string)
@@ -699,7 +702,10 @@ SS_output <-
         header <- header[!is.na(header) & header != ""]
         next_rows <- seq.int(header_row + 1, nrow(rawdefs))
         if (length(next_rows) == 0) {
-          return(as.data.frame(setNames(rep(list(logical()), length(header)), header)))
+          return(as.data.frame(setNames(
+            rep(list(logical()), length(header)),
+            header
+          )))
         }
         first_column <- as.character(rawdefs[next_rows, 1])
         boundary <- which(
@@ -707,12 +713,13 @@ SS_output <-
             first_column == "" |
             grepl("^[A-Za-z][A-Za-z0-9_]*:$", first_column) |
             startsWith(first_column, "#") |
-            first_column %in% c(
-              "Length_comp_error_controls",
-              "Age_comp_error_controls",
-              "Size_comp_error_controls",
-              "Fleet"
-            )
+            first_column %in%
+              c(
+                "Length_comp_error_controls",
+                "Age_comp_error_controls",
+                "Size_comp_error_controls",
+                "Fleet"
+              )
         )[1]
         if (!is.na(boundary)) {
           next_rows <- next_rows[seq_len(boundary - 1)]
@@ -725,9 +732,16 @@ SS_output <-
           header <- c("year", paste0("group_fraction_", seq_len(ncolumns - 1)))
         }
         if (length(next_rows) == 0) {
-          return(as.data.frame(setNames(rep(list(logical()), length(header)), header)))
+          return(as.data.frame(setNames(
+            rep(list(logical()), length(header)),
+            header
+          )))
         }
-        values <- rawdefs[next_rows[nonblank > 0], seq_along(header), drop = FALSE]
+        values <- rawdefs[
+          next_rows[nonblank > 0],
+          seq_along(header),
+          drop = FALSE
+        ]
         names(values) <- header
         type.convert(values, as.is = TRUE)
       }
@@ -817,7 +831,9 @@ SS_output <-
         "Forecast_implementation_error_SD"
       )
       Forecast_factor_averaging <- get.def.table("Forecast_factor_averaging")
-      Forecast_relative_F_weights <- get.def.table("Forecast_relative_F_weights")
+      Forecast_relative_F_weights <- get.def.table(
+        "Forecast_relative_F_weights"
+      )
       Forecast_fleet_catch_caps <- get.def.table("Forecast_fleet_catch_caps")
       Forecast_area_catch_caps <- get.def.table("Forecast_area_catch_caps")
       Forecast_allocation_fleet_groups <- get.def.table(
