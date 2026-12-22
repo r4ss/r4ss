@@ -130,6 +130,83 @@ test_that("models can be read and written", {
   # todo: run the models with no est to make sure the written files work with SS
 })
 
+test_that("SS_write protects existing and incomplete model inputs", {
+  inputs <- SS_read(
+    system.file("extdata", "simple_small", package = "r4ss"),
+    read_par = TRUE
+  )
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  parfile <- file.path(path, inputs[["par"]][["parfile"]])
+  writeLines("original parameters", parfile)
+
+  expect_error(SS_write(inputs, dir = path), "overwrite = TRUE")
+  expect_identical(readLines(parfile), "original parameters")
+  expect_identical(list.files(path), basename(parfile))
+
+  missing_par <- inputs
+  missing_par[["start"]][["init_values_src"]] <- 1
+  missing_par["par"] <- list(NULL)
+  expect_error(
+    SS_write(missing_par, dir = path, overwrite = TRUE),
+    "missing.*par"
+  )
+
+  missing_waa <- inputs
+  missing_waa[["ctl"]][["EmpiricalWAA"]] <- 1
+  expect_error(
+    SS_write(missing_waa, dir = path, overwrite = TRUE),
+    "missing.*wtatage"
+  )
+
+  invalid_par <- inputs
+  invalid_par[["par"]][["MG_parms"]] <- c(1, 2)
+  expect_error(
+    SS_write(invalid_par, dir = path, overwrite = TRUE),
+    "dimensions"
+  )
+  expect_identical(readLines(parfile), "original parameters")
+  expect_identical(list.files(path), basename(parfile))
+
+  wd <- getwd()
+  on.exit(setwd(wd), add = TRUE, after = FALSE)
+  setwd(path)
+  SS_write(inputs, overwrite = TRUE)
+  expect_true(file.exists("starter.ss"))
+  expect_identical(
+    SS_read(".", read_par = TRUE)[["par"]][["MG_parms"]],
+    inputs[["par"]][["MG_parms"]]
+  )
+})
+
+test_that("SS_writestarter does not close the caller's output sink", {
+  root <- system.file("extdata", "simple_small", package = "r4ss")
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  starter <- SS_readstarter(file.path(root, "starter.ss"), verbose = FALSE)
+  log <- file.path(path, "caller.log")
+  depth <- sink.number()
+  sink(log)
+  on.exit(
+    {
+      if (sink.number() > depth) sink()
+    },
+    add = TRUE,
+    after = FALSE
+  )
+  SS_writestarter(starter, dir = path, verbose = FALSE)
+  expect_error(
+    SS_writestarter(starter, dir = path, verbose = FALSE),
+    "file exists"
+  )
+  expect_equal(sink.number(), depth + 1L)
+  cat("still logging\n")
+  sink()
+  expect_identical(readLines(log), "still logging")
+})
+
 test_that("empty files lead to NULL or error", {
   expect_null((SS_readwtatage("nonexistentfile.ss", verbose = FALSE)))
   expect_message((SS_readwtatage("nonexistentfile.ss")))
@@ -167,6 +244,79 @@ test_that("SS_read warns when the .ss_new data file is missing", {
     "data\\.ss_new"
   )
   expect_null(result)
+})
+
+test_that("SS_read rejects a missing required parameter file", {
+  root <- system.file("extdata", "simple_small", package = "r4ss")
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  files <- c("starter.ss", "data.ss", "control.ss", "forecast.ss")
+  stopifnot(all(file.copy(file.path(root, files), path)))
+  starter <- SS_readstarter(file.path(path, "starter.ss"), verbose = FALSE)
+  starter[["init_values_src"]] <- 1
+  SS_writestarter(starter, dir = path, overwrite = TRUE, verbose = FALSE)
+  expect_error(
+    SS_read(path, verbose = FALSE),
+    "model requires a .par file",
+    fixed = TRUE
+  )
+})
+
+test_that("morph composition cannot silently corrupt a data file", {
+  root <- system.file("extdata", "simple_small", package = "r4ss")
+  original <- file.path(root, "data.ss")
+  input <- tempfile()
+  on.exit(unlink(input), add = TRUE)
+  lines <- readLines(original)
+  i <- grep("morphcomp data", lines, fixed = TRUE)
+  lines[i] <- "1 # morphcomp data"
+  writeLines(
+    append(
+      lines,
+      c("2 2 0.001", "2000 1 1 0 10 0.4 0.6", "2001 1 1 0 10 0.5 0.5"),
+      after = i
+    ),
+    input
+  )
+  expect_error(
+    SS_readdat(input, verbose = FALSE),
+    "Morph-composition data are not supported"
+  )
+  data <- SS_readdat(original, verbose = FALSE)
+  data[["morphcomp_data"]] <- 1
+  before <- readLines(input)
+  expect_error(
+    SS_writedat(data, input, overwrite = TRUE, verbose = FALSE),
+    "Morph-composition data are not supported"
+  )
+  expect_identical(readLines(input), before)
+})
+
+test_that("echo-only folders retain their weight-at-age input when copied", {
+  root <- system.file("extdata", "simple_small", package = "r4ss")
+  folder <- tempfile()
+  dir.create(folder)
+  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
+  source <- file.path(folder, "input", "model")
+  dir.create(source, recursive = TRUE)
+  files <- c("starter.ss", "data.ss", "control.ss", "forecast.ss")
+  stopifnot(all(file.copy(
+    file.path(root, files),
+    file.path(source, paste0(files, "_new"))
+  )))
+  stopifnot(file.copy(file.path(root, "wtatage.ss_new"), source))
+  target <- file.path(folder, "output")
+  populate_multiple_folders(
+    file.path(folder, "input"),
+    target,
+    use_ss_new = TRUE,
+    verbose = FALSE
+  )
+  expect_identical(
+    readLines(file.path(target, "model", "wtatage.ss")),
+    readLines(file.path(source, "wtatage.ss_new"))
+  )
 })
 
 test_that("SS_read works with a raw github URL", {

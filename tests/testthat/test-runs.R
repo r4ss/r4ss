@@ -15,6 +15,86 @@ retro_years <- 0:-2 # defining here so available in multiple tests
 # clean up
 on.exit(unlink(tmp_path, recursive = TRUE))
 
+test_that("run classifies the process exit status, not its stdout", {
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  runner <- file.path(R.home("bin"), paste0("Rscript", .Platform[["exe.ext"]]))
+  local_mocked_bindings(check_exe = function(...) list(exe = runner))
+  args <- function(code) c("--vanilla", "-e", shQuote(code))
+  expect_identical(
+    r4ss::run(
+      path,
+      extras = args("cat('ordinary output\\n')"),
+      verbose = FALSE
+    ),
+    "ran model"
+  )
+  expect_warning(
+    result <- r4ss::run(
+      path,
+      extras = args("cat('Finished running model\\n'); quit(status = 7L)"),
+      verbose = FALSE
+    ),
+    "status 7"
+  )
+  expect_identical(result, "model run failed")
+  expect_identical(
+    r4ss::run(
+      path,
+      extras = args("quit(status = 7L)"),
+      show_in_console = TRUE,
+      verbose = FALSE
+    ),
+    "model run failed"
+  )
+  expect_warning(
+    result <- r4ss::run(file.path(path, "missing")),
+    "not a directory"
+  )
+  expect_identical(result, "not a directory")
+})
+
+test_that("retro leaves skipped inputs intact and rejects a failed rerun report", {
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  files <- c("starter.ss", "data.ss", "control.ss", "forecast.ss")
+  root <- system.file("extdata", "simple_small", package = "r4ss")
+  file.copy(file.path(root, files), path)
+  peel <- file.path(path, "retrospectives", "retro-1")
+  dir.create(peel, recursive = TRUE)
+  starter <- file.path(peel, "starter.ss")
+  report <- file.path(peel, "Report.sso")
+  covar <- file.path(peel, "covar.sso")
+  writeLines("old starter", starter)
+  writeLines("old report", report)
+  writeLines("old covariance", covar)
+  copy_inputs <- copy_SS_inputs
+  local_mocked_bindings(
+    check_exe = function(...) NULL,
+    copy_SS_inputs = function(..., copy_exe) copy_inputs(..., copy_exe = FALSE),
+    run = function(dir, ..., skipfinished) {
+      stopifnot(
+        !file.exists(file.path(dir, "Report.sso")),
+        !file.exists(file.path(dir, "covar.sso")),
+        !skipfinished
+      )
+      writeLines("partial report", file.path(dir, "Report.sso"))
+      "model run failed"
+    }
+  )
+  retro(path, years = -1, overwrite = FALSE, verbose = FALSE)
+  expect_identical(readLines(starter), "old starter")
+  expect_identical(readLines(report), "old report")
+  expect_identical(readLines(covar), "old covariance")
+  expect_warning(
+    retro(path, years = -1, overwrite = TRUE, verbose = FALSE),
+    "did not produce a usable report"
+  )
+  expect_false(file.exists(report))
+})
+
 ###############################################################################
 
 test_that("check_exe() fails or succeeds as expected", {
@@ -125,6 +205,73 @@ test_that("retro() and populate_multiple_folders() both work", {
 
 ###############################################################################
 
+test_that("jitter isolates failed reruns and archives the requested iteration", {
+  path <- tempfile("parameter-model-")
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  files <- c("starter.ss", "data.ss", "control.ss", "forecast.ss")
+  stopifnot(all(file.copy(file.path(path_simple_small, files), path)))
+  failed <- file.path(path, "jitter2")
+  dir.create(failed)
+  writeLines("old report", file.path(failed, "Report.sso"))
+  writeLines("old summary", file.path(failed, "ss_summary.sso"))
+  writeLines("old numbered report", file.path(path, "Report2.sso"))
+  writeLines("base report", file.path(path, "Report.sso"))
+  copy_inputs <- copy_SS_inputs
+  local_mocked_bindings(
+    check_exe = function(...) list(exe = "unused"),
+    copy_SS_inputs = function(..., copy_exe) copy_inputs(..., copy_exe = FALSE),
+    run = function(dir, ..., skipfinished) {
+      stopifnot(
+        !skipfinished,
+        !file.exists(file.path(dir, "Report.sso")),
+        !file.exists(file.path(dir, "ss_summary.sso"))
+      )
+      if (basename(dir) == "jitter2") {
+        writeLines("partial report", file.path(dir, "Report.sso"))
+        return("model run failed")
+      }
+      stopifnot(all(file.copy(
+        file.path(path_simple_small, c("Report.sso", "ss_summary.sso")),
+        dir
+      )))
+      "ran model"
+    }
+  )
+  expect_warning(
+    likes <- jitter(
+      path,
+      Njitter = c(2, 5),
+      jitter_fraction = 0.1,
+      printlikes = FALSE,
+      skipfinished = FALSE
+    ),
+    "did not produce a usable new report"
+  )
+  expect_true(is.na(likes[1]))
+  expect_true(is.finite(likes[2]))
+  expect_false(file.exists(file.path(path, "Report2.sso")))
+  expect_identical(readLines(file.path(path, "Report0.sso")), "base report")
+  expect_true(file.exists(file.path(path, "Report5.sso")))
+  expect_false(file.exists(file.path(failed, "Report.sso")))
+  backups <- list.dirs(failed, recursive = FALSE)
+  expect_identical(
+    readLines(file.path(backups, "Report2.sso")),
+    "old numbered report"
+  )
+
+  resumed <- file.path(path, "jitter3")
+  dir.create(resumed)
+  stopifnot(all(file.copy(
+    file.path(path_simple_small, c("Report.sso", "ss_summary.sso")),
+    resumed
+  )))
+  result <- iterate_jitter(3, dir = path, printlikes = FALSE)
+  expect_true(result[["skipped"]])
+  expect_false(file.exists(file.path(resumed, "starter.ss")))
+  expect_equal(result[["like"]], likes[2])
+})
+
 test_that("jitter runs on simple_small model", {
   # skip if no executable in model path
   skipexe <- (!file.exists(file.path(path_simple_small, "ss3"))) &
@@ -203,6 +350,74 @@ test_that("jitter runs on simple_small model", {
 })
 
 ###############################################################################
+
+test_that("profile leaves skipped runs untouched and excludes failed reports", {
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  files <- c("starter.ss", "data.ss", "control.ss", "forecast.ss")
+  stopifnot(all(file.copy(file.path(path_simple_small, files), path)))
+  starter <- SS_readstarter(file.path(path, "starter.ss"), verbose = FALSE)
+  starter[["ctlfile"]] <- "control_modified.ss"
+  SS_writestarter(starter, dir = path, overwrite = TRUE, verbose = FALSE)
+  for (i in 1:3) {
+    dir.create(file.path(path, paste0("profile", i)))
+    writeLines(
+      "old starter",
+      file.path(path, paste0("profile", i), "starter.ss")
+    )
+  }
+  writeLines("saved report", file.path(path, "Report3.sso"))
+  writeLines("stale report", file.path(path, "profile1", "Report.sso"))
+  copy_inputs <- copy_SS_inputs
+  local_mocked_bindings(
+    check_exe = function(...) list(path = "unused"),
+    copy_SS_inputs = function(..., copy_exe) copy_inputs(..., copy_exe = FALSE),
+    run = function(dir, ..., skipfinished) {
+      report <- file.path(dir, "Report.sso")
+      stopifnot(!file.exists(report), !skipfinished)
+      if (basename(dir) == "profile1") {
+        stopifnot(file.copy(file.path(path_simple_small, "Report.sso"), report))
+        return("ran model")
+      }
+      writeLines("partial report", report)
+      "model run failed"
+    }
+  )
+  expect_warning(
+    result <- profile(
+      path,
+      oldctlfile = "control.ss",
+      string = "R0",
+      profilevec = c(8.5, 9),
+      verbose = FALSE
+    ),
+    "Profile run 2 did not produce a usable report"
+  )
+  expect_equal(result[["Value"]], c(8.5, 9))
+  expect_true("TOTAL" %in% names(result))
+  expect_true(is.na(result[["TOTAL"]][2]))
+  expect_true(file.exists(file.path(path, "Report1.sso")))
+  expect_false(file.exists(file.path(path, "profile2", "Report.sso")))
+  expect_false(file.exists(file.path(path, "Report2.sso")))
+  expect_error(
+    profile(
+      path,
+      oldctlfile = "control.ss",
+      string = "R0",
+      profilevec = c(8.5, 9, 9.5),
+      whichruns = 3,
+      skipfinished = TRUE,
+      verbose = FALSE
+    ),
+    "No usable new Report.sso"
+  )
+  expect_identical(readLines(file.path(path, "Report3.sso")), "saved report")
+  expect_identical(
+    readLines(file.path(path, "profile3", "starter.ss")),
+    "old starter"
+  )
+})
 
 test_that("profile functions run on simple_small model", {
   # skip if no executable in model path

@@ -1,13 +1,30 @@
 context("Read output and make plots for all test-models")
 
-# download models to a temporary directory
-models_path <- file.path(tempdir(check = TRUE), "test-test-models")
-download_models(dir = models_path)
-mods <- list.dirs(
-  file.path(models_path, "models"),
-  full.names = FALSE,
-  recursive = FALSE
-)
+# Use the installed test fixtures when present; otherwise fetch the baseline.
+dir_exe <- system.file("extdata", "simple_small", package = "r4ss")
+exe_file <- file.path(dir_exe, paste0("ss3", .Platform[["exe.ext"]]))
+has_exe <- file.exists(exe_file)
+models_path <- tempfile("ss3-test-models-")
+if (has_exe) {
+  dir.create(models_path, showWarnings = FALSE)
+  packaged <- system.file("extdata", "models", package = "r4ss")
+  copied <- if (nzchar(packaged)) {
+    file.copy(packaged, models_path, recursive = TRUE)
+  } else {
+    download_models(dir = models_path)
+  }
+  if (!isTRUE(copied)) {
+    stop("Could not stage the SS3 test models.")
+  }
+  mods <- list.dirs(
+    file.path(models_path, "models"),
+    full.names = FALSE,
+    recursive = FALSE
+  )
+} else {
+  mods <- "external fixtures"
+}
+on.exit(unlink(models_path, recursive = TRUE), add = TRUE)
 
 # run models
 for (i in seq_along(mods)) {
@@ -16,11 +33,8 @@ for (i in seq_along(mods)) {
       "run SS_output() and SS_plots() on test model: {mods[i]}"
     ),
     {
-      # find simple_small
-      dir_exe <- system.file("extdata", "simple_small", package = "r4ss")
-      skip_if(
-        (!file.exists(file.path(dir_exe, "ss3")) &
-          !file.exists(file.path(dir_exe, "ss3.exe"))),
+      skip_if_not(
+        has_exe,
         message = paste("skipping test: no exe called 'ss3' found in", dir_exe)
       )
       mod <- basename(mods[i])
@@ -29,26 +43,19 @@ for (i in seq_along(mods)) {
       cli::cli_alert_info(
         "Now running without estimation: {mod}"
       )
-      run(
+      fresh <- run_fresh_report(
         mod_path,
-        exe = file.path(dir_exe, "ss3"),
-        extras = "-stopph 0 -nohess",
-        skipfinished = FALSE
+        exe = exe_file,
+        extras = "-stopph 0 -nohess"
       )
 
-      if (!"Report.sso" %in% dir(mod_path)) {
-        cli::cli_alert_warning("No Report.sso file in {mod_path}")
-      } else {
-        #### Checks related to SS_output()
-        message("Running SS_output()")
+      expect_true(fresh)
+      if (fresh) {
         output <- SS_output(
           mod_path,
           verbose = FALSE,
           printstats = FALSE
         )
-      }
-      expect_true(exists("output"))
-      if (exists("output")) {
         expect_true("inputs" %in% names(output))
 
         cli::cli_alert_info(

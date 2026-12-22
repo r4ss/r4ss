@@ -31,6 +31,10 @@ Write Stock Synthesis data file from list object in R which was probably
 created using \code{\link[=SS_readdat]{SS_readdat()}} (which would have called on
 \code{\link[=SS_readdat_3.30]{SS_readdat_3.30()}}).
 }
+\details{
+Data lists with morph composition enabled are rejected before the
+destination is touched. Keep the original Stock Synthesis input file.
+}
 \seealso{
 \code{\link[=SS_writedat]{SS_writedat()}}, \code{\link[=SS_writedat_3.24]{SS_writedat_3.24()}},
 \code{\link[=SS_readdat]{SS_readdat()}},

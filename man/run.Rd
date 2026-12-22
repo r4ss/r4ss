@@ -42,9 +42,10 @@ show_in_console = FALSE).}
 to the screen.}
 }
 \value{
-Returns one of five messages:
-"ran model", "model run failed", "unknown run status", "not a
+Returns one of four messages:
+"ran model", "model run failed", "not a
 directory", or "contained Report.sso".
+A successful process exit does not guarantee that a report was written.
 }
 \description{
 The \code{run()} function checks for the executable via

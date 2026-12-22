@@ -27,10 +27,104 @@ simple_small <- SS_output(
 )
 test_that("SS_output() runs on simple_small model", {
   expect_equal(tail(names(simple_small), 1), "inputs")
+  expect_equal(simple_small[["Nwarnings"]], 1)
+  expect_equal(simple_small[["Nnotes"]], 2)
 })
 
 # tests where stuff is missing
 # missing MCMC folder
+test_that("SS_output distinguishes warnings, notes, and unavailable counts", {
+  root <- file.path(example_path, "simple_small")
+  lines <- c("Note 1 Information: x < 1", " 0 warnings and 1 note ")
+  name <- basename(tempfile(fileext = ".sso"))
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  stopifnot(file.copy(file.path(root, "Report.sso"), path))
+  writeLines(lines, file.path(path, name))
+  output <- SS_output(
+    path,
+    warnfile = name,
+    compfile = NULL,
+    covar = FALSE,
+    verbose = FALSE
+  )
+  expect_equal(output[["Nwarnings"]], 0)
+  expect_equal(output[["Nnotes"]], 1)
+  expect_identical(output[["warnings"]], lines)
+  SS_html(
+    output,
+    plotdir = path,
+    plotInfoTable = data.frame(
+      category = "Bio",
+      file = file.path(path, "example.png"),
+      caption = "Example"
+    ),
+    openfile = FALSE,
+    verbose = FALSE
+  )
+  html <- readLines(file.path(path, "_SS_output.html"))
+  expect_true(any(grepl("Warnings: 0; Notes: 1", html, fixed = TRUE)))
+  expect_true(any(grepl("x &lt; 1", html, fixed = TRUE)))
+  expect_true(is.na(SS_output(
+    path,
+    warn = FALSE,
+    compfile = NULL,
+    covar = FALSE,
+    verbose = FALSE
+  )[["Nwarnings"]]))
+})
+
+test_that("SS_output explains custom reports without DEFINITIONS", {
+  old_options <- options(cli.width = 56L)
+  on.exit(options(old_options), add = TRUE)
+  root <- file.path(example_path, "simple_small")
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  report <- readLines(file.path(root, "Report.sso"))
+  report <- sub("^DEFINITIONS ", "OMITTED ", report)
+  writeLines(report, file.path(path, "Report.sso"))
+  expect_error(
+    SS_output(
+      path,
+      warn = FALSE,
+      compfile = NULL,
+      covar = FALSE,
+      verbose = FALSE
+    ),
+    "missing\\s+the\\s+required\\s+DEFINITIONS\\s+table"
+  )
+})
+
+test_that("legacy Dirichlet-Multinomial output falls back from a header-only echo", {
+  root <- file.path(example_path, "simple_small")
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  stopifnot(all(file.copy(
+    file.path(root, c("starter.ss", "CompReport.sso")),
+    path
+  )))
+
+  # Trigger the legacy parser using a report without composition control tables.
+  report <- readLines(file.path(root, "Report.sso"))
+  report <- sub("^(Length|Age)_comp_error_controls$", "OMITTED", report)
+  report <- sub("^(1 )NatM_uniform_Fem_GP_1 ", "\\1ln(DM_theta)_1 ", report)
+  writeLines(report, file.path(path, "Report.sso"))
+  dat <- SS_readdat(file.path(root, "data.ss"), verbose = FALSE)
+  dat[["len_info"]][1, c("CompError", "ParmSelect")] <- 1
+  SS_writedat(dat, file.path(path, "data.ss"), verbose = FALSE)
+  writeLines("# Header only", file.path(path, "data_echo.ss_new"))
+
+  expect_warning(
+    result <- SS_output(path, warn = FALSE, covar = FALSE, verbose = FALSE),
+    "Data file appears to be empty or incomplete"
+  )
+  expect_equal(result[["len_data_info"]][["CompError"]][1], 1)
+  expect_true(any(is.finite(result[["lendbase"]][["Nsamp_DM"]])))
+})
+
 test_that("SS_output() generates warning when MCMC folder is missing", {
   expect_warning(SS_output(
     dir = file.path(example_path, "simple_small"),
@@ -100,6 +194,51 @@ test_that("SS_plots runs on simple_small model", {
 ###############################################################################
 # testing SSsummarize, SSplotComparisons, and SStableComparisons
 ###############################################################################
+
+test_that("SSgetoutput preserves both models with a shared report key", {
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  dirs <- file.path(path, c("one", "two"))
+  for (dir in dirs) {
+    dir.create(dir)
+    writeLines("nonempty", file.path(dir, "Report_same.sso"))
+  }
+  file.create(file.path(dirs[1], "covar_same.sso"))
+  local_mocked_bindings(SS_output = function(
+    dir,
+    warnfile = "warning.sso",
+    covar,
+    ...
+  ) {
+    if (covar) {
+      return(NULL)
+    }
+    list(model_dir = dir, warning_file = warnfile)
+  })
+
+  models <- SSgetoutput(
+    dirvec = dirs,
+    keyvec = "same",
+    underscore = TRUE,
+    verbose = FALSE
+  )
+  expect_length(models, 2)
+  expect_false(anyDuplicated(names(models)) > 0L)
+  expect_equal(
+    vapply(unname(models), `[[`, character(1), "model_dir"),
+    paste0(dirs, "/")
+  )
+  expect_identical(models[[1]][["warning_file"]], "warning_same.sso")
+  expect_error(
+    SSgetoutput(dirvec = dirs, modelnames = c("same", "same"), verbose = FALSE),
+    "unique"
+  )
+  expect_error(
+    SSgetoutput(dirvec = dirs, keyvec = 1:3, verbose = FALSE),
+    "matching lengths"
+  )
+})
 
 test_that("SSsummarize and SSplotComparisons both work", {
   # run summarize function (repeating same model twice)
@@ -205,6 +344,51 @@ test_that("SS_readdat()/SS_writedat() removes lines of 0 length comps from data 
 ###############################################################################
 # testing read/write forecast functions
 ###############################################################################
+
+test_that("forecast allocation groups preserve the following catch table", {
+  file <- tempfile()
+  on.exit(unlink(file), add = TRUE)
+  original <- file.path(example_path, "simple_small", "forecast.ss")
+  forecast <- SS_readforecast(original, verbose = FALSE)
+  forecast[["ForeCatch"]] <- data.frame(
+    year = 2013,
+    seas = 1,
+    fleet = 1,
+    catch_or_F = 2
+  )
+  for (groups in list(NULL, 0, c(0, 1))) {
+    forecast[["fleet_assignment_to_allocation_group"]] <- if (length(groups)) {
+      data.frame(fleet = seq_along(groups), group = groups)
+    }
+    forecast[["N_allocation_groups"]] <- max(0, groups)
+    forecast[["allocation_among_groups"]] <- if (any(groups > 0)) {
+      data.frame(year = 2014, `group 1` = 1, check.names = FALSE)
+    }
+    SS_writeforecast(
+      forecast,
+      dir = dirname(file),
+      file = basename(file),
+      overwrite = TRUE,
+      verbose = FALSE
+    )
+    result <- SS_readforecast(file, verbose = FALSE)
+    for (field in c(
+      "N_allocation_groups",
+      "fleet_assignment_to_allocation_group",
+      "allocation_among_groups",
+      "InputBasis",
+      "ForeCatch"
+    )) {
+      actual <- result[[field]]
+      expected <- forecast[[field]]
+      if (is.data.frame(actual) && is.data.frame(expected)) {
+        rownames(actual) <- rownames(expected) <- NULL
+      }
+      expect_equal(actual, expected)
+    }
+    expect_true(result[["eof"]])
+  }
+})
 
 test_that("SS_readforecast() and SS_writeforecast() both work", {
   # read forecast file

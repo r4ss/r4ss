@@ -32,8 +32,12 @@ from GitHub using `remotes::install_github` or `pak::pkg_install`:
 
 ```{r, install-and-load, eval=FALSE}
 # install.packages("pak") # if needed
-pak::pkg_install("r4ss/r4ss")
+pak::pkg_install("r4ss/r4ss@v1.56.0")
 ```
+
+Replace the example tag with the [r4ss release](https://github.com/r4ss/r4ss/releases)
+used for your assessment. Record the SS3 release and executable checksum, R
+version, and package versions alongside the analysis.
 
 Note that the r4ss is no longer hosted on CRAN and 
 the files there just point to the GitHub location.
@@ -65,9 +69,9 @@ such as to test upcoming features.
 To install alternative versions of r4ss, provide a reference to the
 `pkg_install` function, such as  
 ```{r, install-older-version, eval=FALSE}
-pak::pkg_install("r4ss/r4ss@1.46.1") # install r4ss version 1.46.1
+pak::pkg_install("r4ss/r4ss@v1.46.1") # install r4ss version 1.46.1
 ```
-where the `ref` input can be a release number, the name of a branch on
+where the reference after `@` can be a release tag, the name of a branch on
 GitHub, or a git SHA-1 code, which are [listed with all code changes
 committed](https://github.com/r4ss/r4ss/commits/). 
 

@@ -15,7 +15,8 @@ retro(
   adjustments = c("recdevs", "biasadj", "blocks", "forecast", "benchmarks"),
   verbose = TRUE,
   exe = "ss3",
-  ...
+  ...,
+  skipfinished = !overwrite
 )
 }
 \arguments{
@@ -35,8 +36,8 @@ which the models will actually be run.}
 \item{years}{Vector of values to iteratively enter into the starter file for
 retrospective year. Should be zero or negative values.}
 
-\item{overwrite}{Overwrite any input files with matching names in the
-subdirectories where models will be run.}
+\item{overwrite}{If \code{FALSE}, leave existing nonempty retrospective
+subdirectories unchanged.}
 
 \item{adjustments}{Character vector of settings to shift for each
 retrospective year. Allowed values are \code{"recdevs"}, \code{"biasadj"},
@@ -55,7 +56,10 @@ on Unix-based systems (i.e., Mac and Linux), no extension should be
 included.}
 
 \item{...}{Additional arguments passed to \code{\link[=run]{run()}}, such as
-\code{extras}, \code{show_in_console}, and \code{skipfinished}.}
+\code{extras} and \code{show_in_console}.}
+
+\item{skipfinished}{If \code{TRUE}, leave retrospective subdirectories with
+a \code{Report.sso} file unchanged, even if \code{overwrite = TRUE}.}
 }
 \description{
 Do retrospective analyses by creating new directories, copying model files,

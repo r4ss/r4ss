@@ -10,21 +10,28 @@
 #' in the weight-at-age data. For Stock Synthesis versions 3.30 and greater,
 #' the last column will be a column of comments.
 #'
-#' `NULL` is returned if `file` does not exist or if the file does exist but
-#' it is empty. This behavior is different than other `SS_read*` functions that
-#' error if either of the previous checks are `TRUE`. Thus, a complicated check
-#' involving [tryCatch()] is used around [readLines()] to allow for returning
-#' `NULL` rather than `stop()`. Additionally, this check accommodates a URL
-#' for `file`.
+#' `NULL` is returned for missing or empty files and for header-only output.
+#' Files do not need a trailing newline. A URL may also be used for `file`.
 #' @author Kelli F. Johnson, Ian G. Taylor
 #'
 SS_readwtatage <- function(file = "wtatage.ss", verbose = TRUE) {
-  test <- tryCatch(
-    expr = readLines(file),
-    error = function(x) "No file",
-    warning = function(x) "No file"
-  )
-  if (test[1] == "No file" | length(test) <= 2) {
+  lines <- if (grepl("^https?://", file)) {
+    tryCatch(
+      readLines(file, warn = FALSE),
+      error = function(err) {
+        cli::cli_warn(
+          "Could not read weight-at-age URL {.url {file}}.",
+          parent = err
+        )
+        character()
+      }
+    )
+  } else if (file.exists(file)) {
+    readLines(file, warn = FALSE)
+  } else {
+    character()
+  }
+  if (!any(nzchar(trimws(sub("#.*$", "", lines))))) {
     if (verbose) {
       cli::cli_alert_warning(
         "Skipping weight-at-age file. File missing or empty: {file}"
@@ -35,7 +42,7 @@ SS_readwtatage <- function(file = "wtatage.ss", verbose = TRUE) {
 
   # read full file
   wtatagelines <- read.table(
-    file,
+    text = lines,
     header = FALSE,
     comment.char = "#",
     blank.lines.skip = TRUE,
@@ -44,10 +51,19 @@ SS_readwtatage <- function(file = "wtatage.ss", verbose = TRUE) {
     fill = TRUE
   )
 
-  # if file only has one line, it may have been created during an MCMC run
-  if (nrow(wtatagelines) == 1) {
+  # SS 3.24 has two header rows: observation count and maximum age.
+  legacy_header_only <-
+    nrow(wtatagelines) == 2 &&
+    ncol(wtatagelines) == 1 &&
+    is.numeric(wtatagelines[[1]]) &&
+    all(
+      is.finite(wtatagelines[[1]]) &
+        wtatagelines[[1]] >= 0 &
+        wtatagelines[[1]] == floor(wtatagelines[[1]])
+    )
+  if (nrow(wtatagelines) == 1 || legacy_header_only) {
     if (verbose) {
-      cli::cli_alert_info("wtatage file only contains one line: {file}")
+      cli::cli_alert_info("Weight-at-age file contains only a header: {file}")
     }
     return(NULL)
   }
@@ -55,7 +71,12 @@ SS_readwtatage <- function(file = "wtatage.ss", verbose = TRUE) {
   # check for NA is first 2 rows of 2nd column as indicator of version
   # prior to 3.30 where old models had additional number of lines input
   skip <- 1
-  if (all(is.na(wtatagelines[1:2, 2])) & !is.na(wtatagelines[3, 2])) {
+  if (
+    nrow(wtatagelines) >= 3 &&
+      ncol(wtatagelines) >= 2 &&
+      all(is.na(wtatagelines[1:2, 2])) &&
+      !is.na(wtatagelines[3, 2])
+  ) {
     # number of lines input is not actually used in this function
     # but included here just to clarify what that first row contains
     Nlines <- wtatagelines[1, 1]
@@ -63,6 +84,17 @@ SS_readwtatage <- function(file = "wtatage.ss", verbose = TRUE) {
   }
   # get max age on 1st line for 3.30, 2nd line for 3.24
   accuage <- wtatagelines[skip, 1]
+  if (
+    !is.numeric(accuage) ||
+      !is.finite(accuage) ||
+      accuage < 0 ||
+      accuage != floor(accuage) ||
+      !ncol(wtatagelines) %in% (accuage + c(7, 8))
+  ) {
+    cli::cli_abort(
+      "Invalid maximum age or column count in weight-at-age file {.path {file}}."
+    )
+  }
   # remainder of table skipping first 1 or 2 lines
   wtatage <- wtatagelines[-(1:skip), ]
   # problems with header so simply manually replacing column names

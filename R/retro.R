@@ -37,8 +37,8 @@ SS_doRetro <-
 #' which the models will actually be run.
 #' @param years Vector of values to iteratively enter into the starter file for
 #' retrospective year. Should be zero or negative values.
-#' @param overwrite Overwrite any input files with matching names in the
-#' subdirectories where models will be run.
+#' @param overwrite If `FALSE`, leave existing nonempty retrospective
+#'   subdirectories unchanged.
 #' @param adjustments Character vector of settings to shift for each
 #' retrospective year. Allowed values are `"recdevs"`, `"biasadj"`,
 #' `"blocks"`, `"forecast"`, and `"benchmarks"`. NULL will result in
@@ -69,7 +69,9 @@ SS_doRetro <-
 #' represent the same recent window after peeling years from the end.
 #' @inheritParams r4ss_params
 #' @param ... Additional arguments passed to [r4ss::run()], such as
-#' `extras`, `show_in_console`, and `skipfinished`.
+#' `extras` and `show_in_console`.
+#' @param skipfinished If `TRUE`, leave retrospective subdirectories with
+#'   a `Report.sso` file unchanged, even if `overwrite = TRUE`.
 #'
 #' @author Ian G. Taylor, James T. Thorson, Kathryn L. Doering, Kiva L. Oken
 #' @export
@@ -119,7 +121,8 @@ retro <- function(
   adjustments = c("recdevs", "biasadj", "blocks", "forecast", "benchmarks"),
   verbose = TRUE,
   exe = "ss3",
-  ...
+  ...,
+  skipfinished = !overwrite
 ) {
   # deprecated variable warnings -----
   # soft deprecated for now, but fully deprecate in the future.
@@ -176,9 +179,6 @@ retro <- function(
   # read original input files (later written to each folder)
   base_inputs <- SS_read(olddir, verbose = FALSE)
   subdirnames <- paste0(subdirstart, years)
-
-  # check for executable
-  check_exe(exe = exe, dir = olddir, verbose = verbose)
 
   # Shift one or more scalar ctl fields by the same retrospective offset.
   shift_ctl_fields <- function(inputs, fields, delta, verbose) {
@@ -431,6 +431,20 @@ retro <- function(
     inputs <- base_inputs
 
     newdir_iyr <- file.path(newdir, subdirnames[iyr])
+    report <- file.path(newdir_iyr, "Report.sso")
+    if (
+      (skipfinished && file.exists(report)) ||
+        (!overwrite &&
+          length(list.files(newdir_iyr, all.files = TRUE, no.. = TRUE)) > 0L)
+    ) {
+      if (verbose) {
+        cli::cli_alert_info(
+          "Leaving existing retrospective directory unchanged: {.path {newdir_iyr}}."
+        )
+      }
+      return(invisible(NULL))
+    }
+    check_exe(exe = exe, dir = olddir, verbose = verbose)
     if (verbose) {
       cli::cli_alert_info("Running retrospective in {newdir_iyr}")
     }
@@ -577,19 +591,52 @@ retro <- function(
       overwrite = TRUE
     )
 
-    # delete covar file to avoid using file from previous model run
-    # (not sure if this is necessary)
-    if (file.exists(file.path(newdir_iyr, "covar.sso"))) {
-      file.remove(file.path(newdir_iyr, "covar.sso"))
+    # Invalidate old reports before launching so none can be mistaken for this run.
+    outputs <- file.path(
+      newdir_iyr,
+      c(
+        "Report.sso",
+        "CompReport.sso",
+        "Forecast-report.sso",
+        "covar.sso",
+        "warning.sso",
+        "ss_summary.sso"
+      )
+    )
+    existing <- outputs[file.exists(outputs)]
+    if (
+      any(dir.exists(existing)) ||
+        (length(existing) && !all(file.remove(existing)))
+    ) {
+      cli::cli_abort(
+        "Could not remove previous retrospective outputs in {.path {newdir_iyr}}."
+      )
     }
 
-    # run model
-    run(dir = newdir_iyr, exe = exe, verbose = verbose, ...)
-
-    # add rough check for if the model ran (although a report file may exist if
-    # if the model only ran part of the way through). Warn the user in this case.
-    if (!file.exists(file.path(newdir_iyr, "Report.sso"))) {
-      cli::cli_warn("The retrospective model run failed in {newdir_iyr}")
+    completed <- FALSE
+    on.exit(
+      {
+        if (!completed && file.exists(report) && !file.remove(report)) {
+          cli::cli_warn(
+            "Could not remove the incomplete retrospective report: {.path {report}}."
+          )
+        }
+      },
+      add = TRUE
+    )
+    status <- run(
+      dir = newdir_iyr,
+      exe = exe,
+      verbose = verbose,
+      ...,
+      skipfinished = FALSE
+    )
+    completed <- identical(status, "ran model") &&
+      isTRUE(file.info(report)[["size"]] > 0)
+    if (!completed) {
+      cli::cli_warn(
+        "The retrospective model run did not produce a usable report in {.path {newdir_iyr}} ({status})."
+      )
     }
   })
   invisible(file.path(dir, newsubdir, subdirnames))

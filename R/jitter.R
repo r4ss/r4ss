@@ -42,12 +42,15 @@ SS_RunJitter <-
 #'   The default is `NULL`, which will leave the starter file unchanged.
 #' @inheritParams r4ss_params
 #' @param ... Additional arguments passed to [r4ss::run()], such as
-#' `show_in_console`, and `skipfinished`.
+#' `show_in_console`.
+#' @param skipfinished Reuse a non-empty report in a jitter work folder without
+#'   rewriting its inputs or rerunning the model.
 #'
 #' @author James T. Thorson, Kelli F. Johnson, Ian G. Taylor,
 #' Kathryn L. Doering, Kiva L. Oken, Elizabeth F. Perl
 #'
-#' @return A vector of likelihoods for each jitter iteration.
+#' @return A vector of likelihoods for each jitter iteration, with `NA` for
+#'   failed runs. Failed work folders are retained for diagnosis.
 #' @export
 #' @import furrr
 #' @importFrom purrr map imap walk pwalk
@@ -113,7 +116,8 @@ jitter <- function(
   exe = "ss3",
   verbose = FALSE,
   extras = NULL,
-  ...
+  ...,
+  skipfinished = TRUE
 ) {
   # deprecated variable warnings -----
   # soft deprecated for now, but fully deprecate in the future.
@@ -133,18 +137,24 @@ jitter <- function(
     dir <- mydir
   }
 
+  if (
+    !is.numeric(Njitter) ||
+      !length(Njitter) ||
+      any(!is.finite(Njitter)) ||
+      any(Njitter < 1 | Njitter != floor(Njitter)) ||
+      anyDuplicated(Njitter)
+  ) {
+    cli::cli_abort("{.arg Njitter} must contain distinct positive integers.")
+  }
+  if (length(Njitter) == 1L) {
+    Njitter <- seq_len(Njitter)
+  }
+
   # check for executable and keep cleaned name of executable file
   exe <- check_exe(exe = exe, dir = dir, verbose = verbose)[["exe"]]
 
-  # Determine working directory on start and return upon exit
-  # startdir <- getwd()
-  # on.exit(setwd(startdir))
-  #
-  # setwd(dir)
-
   if (verbose) {
-    cli::cli_alert_info("Temporarily changing working directory to: {dir}")
-    if (!file.exists("Report.sso")) {
+    if (!file.exists(file.path(dir, "Report.sso"))) {
       cli::cli_alert_info(
         "Copy output files from a converged run into {dir} prior to running jitter to enable easier comparisons."
       )
@@ -175,15 +185,10 @@ jitter <- function(
   }
   r4ss::SS_writestarter(dir = dir, starter, overwrite = TRUE, verbose = FALSE)
 
-  # I'm not sure if this is necessary anymore
+  # Keep the unjittered run available as model 0.
   file_increment(path = dir, 0, verbose = verbose)
 
-  # check length of Njitter input
-  if (length(Njitter) == 1) {
-    Njitter <- 1:Njitter
-  }
-
-  likesaved <- furrr::future_map_dbl(
+  results <- furrr::future_map(
     .x = Njitter,
     .f = iterate_jitter,
     printlikes = printlikes,
@@ -192,60 +197,29 @@ jitter <- function(
     init_values_src = starter[["init_values_src"]],
     dir = dir,
     extras = extras,
+    skipfinished = skipfinished,
     ...
   )
+  likesaved <- vapply(results, function(x) x[["like"]], numeric(1))
 
-  # rename output files and move them to base model directory
-  to_copy <- purrr::map(
-    Njitter,
-    ~ list.files(
-      path = file.path(dir, paste0("jitter", .x)),
-      pattern = "^[CcPRw][a-zA-Z]+\\.sso|summary\\.sso|\\.par$"
-    )
-  )
-
-  new_name <- purrr::imap(
-    to_copy,
-    ~ gsub(
-      pattern = "par",
-      replacement = "par_",
-      x = gsub(
-        pattern = "\\.sso|(\\.par)",
-        replacement = paste0("\\1", .y, ".sso"),
-        x = .x
-      )
-    )
-  )
-
-  purrr::pwalk(
-    list(Njitter, to_copy, new_name),
-    function(.i, .x, .y) {
-      file.copy(
-        from = file.path(dir, paste0("jitter", .i), .x),
-        to = file.path(dir, .y),
+  for (j in which(is.finite(likesaved))) {
+    i <- Njitter[j]
+    folder <- file.path(dir, paste0("jitter", i))
+    sources <- list.files(folder, pattern = jitter_output_pattern)
+    dest <- numbered_ss_outputs(sources, i)
+    if (
+      !all(file.copy(
+        file.path(folder, sources),
+        file.path(dir, dest),
         overwrite = TRUE
-      )
+      ))
+    ) {
+      cli::cli_abort("Could not save all outputs from {.path {folder}}.")
     }
-  )
-  if (verbose) {
-    cli::cli_alert_success(
-      "Finished running jitters, running last few clean-up steps"
-    )
+    if (!results[[j]][["skipped"]]) {
+      unlink(folder, recursive = TRUE)
+    }
   }
-
-  # delete jitter model directory
-  purrr::walk(
-    Njitter,
-    ~ unlink(file.path(dir, paste0("jitter", .x)), recursive = TRUE)
-  )
-
-  # only necessary if the file_increment line is maintained.
-  pattern0 <- list.files(path = dir, pattern = "[a-z_]0\\.sso")
-  file.copy(
-    from = pattern0,
-    to = gsub("([a-zA-Z])0|_0\\.sso", "\\1", pattern0),
-    overwrite = TRUE
-  )
 
   if (printlikes) {
     cli::cli_alert_info("Table of likelihood values:")
@@ -253,6 +227,8 @@ jitter <- function(
   }
   return(invisible(likesaved))
 }
+
+jitter_output_pattern <- "^[CcPRw][a-zA-Z]+\\.sso$|summary\\.sso$|\\.par$"
 
 #' Execute a single jittered model run
 #'
@@ -265,10 +241,11 @@ jitter <- function(
 #'   jitter should be read from the control file or from the par file, respectively.
 #'   Cannot be `NULL`. Defaults to zero (initial values read from control file).
 #' @param ... Additional arguments passed to [r4ss::run()]
+#' @param skipfinished Whether to reuse an existing report in the work folder.
 #' @author James T. Thorson, Kelli F. Johnson, Ian G. Taylor,
 #' Kathryn L. Doering, Kiva L. Oken
 #'
-#' @return Negative log-likelihood of one jittered model
+#' @return A list with the negative log-likelihood and whether the model was skipped.
 #' @importFrom methods is
 #'
 iterate_jitter <- function(
@@ -279,65 +256,100 @@ iterate_jitter <- function(
   init_values_src = 0,
   dir = NULL,
   extras = NULL,
-  ...
+  ...,
+  skipfinished = TRUE
 ) {
   jitter_dir <- file.path(dir, paste0("jitter", i))
-  copy_SS_inputs(
-    dir.old = dir,
-    dir.new = jitter_dir,
-    overwrite = TRUE,
-    verbose = verbose,
-    copy_exe = TRUE,
-    copy_par = as.logical(init_values_src)
-  )
-
-  if (verbose) {
-    cli::cli_alert_info("Starting run of jitter{i}")
-  }
-
-  # pause briefly when running in parallel to ensure seeds differ
-  if (!is(future::plan(), "sequential")) {
-    Sys.sleep(i)
-  }
-
-  # run model
-  r4ss::run(
-    dir = jitter_dir,
-    exe = exe,
-    verbose = verbose,
-    extras = extras,
-    ...
-  )
-  # Only save stuff if it converged
-  if ("Report.sso" %in% list.files(path = jitter_dir)) {
-    rep <- SS_read_summary(file.path(jitter_dir, "ss_summary.sso"))
-    if (is.null(rep)) {
-      report <- SS_output(
-        dir = jitter_dir,
-        forecast = FALSE,
-        covar = FALSE,
-        NoCompOK = TRUE,
-        verbose = verbose,
-        warn = verbose,
-        hidewarn = !verbose,
-        printstats = verbose
+  report_path <- file.path(jitter_dir, "Report.sso")
+  skipped <- skipfinished &&
+    isTRUE(file.info(report_path)[["size"]] > 0) &&
+    !dir.exists(report_path)
+  if (!skipped) {
+    if (init_values_src == 1 && is.na(get_par_name(dir, verbose = FALSE))) {
+      cli::cli_abort(
+        "No parameter file was found in {.path {dir}} to initialize jitter {i}."
       )
-      like <- report[["likelihoods_used"]][
-        row.names(report[["likelihoods_used"]]) == "TOTAL",
-        "values"
-      ]
-    } else {
-      like <- rep[["likelihoods"]][
-        grep("TOTAL", row.names(rep[["likelihoods"]])),
-        1
-      ]
     }
-    if (printlikes) {
-      cli::cli_alert_info("Likelihood for jitter {i} = {like}")
+    if (
+      !copy_SS_inputs(
+        dir.old = dir,
+        dir.new = jitter_dir,
+        overwrite = TRUE,
+        verbose = verbose,
+        copy_exe = TRUE,
+        copy_par = as.logical(init_values_src)
+      )
+    ) {
+      cli::cli_abort(
+        "Could not copy inputs for jitter {i} to {.path {jitter_dir}}."
+      )
     }
-    return(like)
-  } else {
-    unlink(jitter_dir, recursive = TRUE)
-    if (verbose) cli::cli_warn("No Report.sso file found from run {i}")
+
+    if (verbose) {
+      cli::cli_alert_info("Starting run of jitter{i}")
+    }
+
+    # pause briefly when running in parallel to ensure seeds differ
+    if (!is(future::plan(), "sequential")) {
+      Sys.sleep(i)
+    }
+    suffix <- paste0(i, "\\.sso$")
+    archived <- list.files(
+      dir,
+      pattern = paste0("[[:alpha:]]", suffix, "|\\.par_", suffix)
+    )
+    original <- sub(paste0("_?", suffix), "", archived)
+    sso <- !endsWith(original, ".par")
+    original[sso] <- paste0(original[sso], ".sso")
+    archived <- archived[grepl(jitter_output_pattern, original)]
+    outputs <- list.files(
+      jitter_dir,
+      pattern = jitter_output_pattern,
+      full.names = TRUE
+    )
+    previous <- c(file.path(dir, archived), outputs[!endsWith(outputs, ".par")])
+    if (
+      !run_fresh_report(
+        jitter_dir,
+        exe = exe,
+        verbose = verbose,
+        extras = extras,
+        ...,
+        previous = previous
+      )
+    ) {
+      return(list(like = NA_real_, skipped = FALSE))
+    }
   }
+
+  rep <- SS_read_summary(file.path(jitter_dir, "ss_summary.sso"))
+  if (is.null(rep)) {
+    report <- SS_output(
+      dir = jitter_dir,
+      forecast = FALSE,
+      covar = FALSE,
+      NoCompOK = TRUE,
+      verbose = verbose,
+      warn = verbose,
+      hidewarn = !verbose,
+      printstats = verbose
+    )
+    like <- report[["likelihoods_used"]][
+      row.names(report[["likelihoods_used"]]) == "TOTAL",
+      "values"
+    ]
+  } else {
+    like <- rep[["likelihoods"]][
+      row.names(rep[["likelihoods"]]) %in% c("TOTAL_LogL", "TOTAL"),
+      1
+    ]
+  }
+  if (length(like) != 1L || !is.finite(like)) {
+    cli::cli_warn("Jitter {i} did not report a finite total likelihood.")
+    like <- NA_real_
+  }
+  if (printlikes) {
+    cli::cli_alert_info("Likelihood for jitter {i} = {like}")
+  }
+  list(like = like, skipped = skipped)
 }

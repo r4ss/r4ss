@@ -29,17 +29,16 @@ file_increment <- function(
     )
   }
 
-  ignore <- file.copy(
-    from = dir(path = path, pattern = pattern, full.names = TRUE),
-    to = gsub(
-      "par",
-      "par_",
-      gsub(
-        "\\.sso|(\\.par)",
-        paste0("\\1", i, ".sso"),
-        dir(path = path, pattern = pattern, full.names = TRUE)
-      )
-    )
-  )
-  return(invisible(ignore))
+  files <- list.files(path, pattern = pattern)
+  invisible(file.copy(
+    from = file.path(path, files),
+    to = file.path(path, numbered_ss_outputs(files, i))
+  ))
+}
+
+numbered_ss_outputs <- function(files, i) {
+  par <- endsWith(files, ".par")
+  out <- sub("\\.sso$", paste0(i, ".sso"), files)
+  out[par] <- paste0(files[par], "_", i, ".sso")
+  out
 }

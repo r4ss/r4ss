@@ -31,6 +31,10 @@ This function was formerly called SS_readdat. That name is now used
 for a wrapper function that calls either SS_readdat_3.24 or SS_readdat_3.30
 (and potentially additional functions in the future).
 }
+\details{
+Files with morph-composition observations are not supported. Use
+the original input file directly in Stock Synthesis.
+}
 \seealso{
 \code{\link[=SS_readdat]{SS_readdat()}}, \code{\link[=SS_readdat_3.30]{SS_readdat_3.30()}}
 \code{\link[=SS_readstarter]{SS_readstarter()}}, \code{\link[=SS_readforecast]{SS_readforecast()}},

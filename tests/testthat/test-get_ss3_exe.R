@@ -40,7 +40,46 @@ test_that("executables are able to run simple_small model", {
   file.remove(download_filepath)
 })
 
+test_that("a short download does not replace the existing binary", {
+  path <- tempfile()
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE), add = TRUE)
+  target <- file.path(
+    path,
+    if (.Platform[["OS.type"]] == "windows") "ss3.exe" else "ss3"
+  )
+  writeLines("existing executable", target)
+  asset_names <- c("ss3_win.exe", "ss3_linux", "ss3_osx_arm64", "ss3_osx")
+  local_mocked_bindings(
+    gh = function(endpoint, tag, ...) {
+      stopifnot(
+        endsWith(endpoint, "/releases/tags/{tag}"),
+        identical(tag, "v3.30.26")
+      )
+      list(
+        tag_name = tag,
+        assets = lapply(asset_names, function(name) {
+          list(name = name, size = 100, browser_download_url = "unused")
+        })
+      )
+    },
+    .package = "gh"
+  )
+  local_mocked_bindings(
+    download.file = function(url, destfile, ...) {
+      writeLines("short", destfile)
+      0L
+    },
+    .package = "utils"
+  )
+  expect_error(get_ss3_exe(path, version = "v3.30.26"), "asset is incomplete")
+  expect_identical(readLines(target), "existing executable")
+  expect_identical(list.files(path), basename(target))
+})
+
 test_that("working directory message", {
+  previous_dir <- setwd(temp_path)
+  on.exit(setwd(previous_dir), add = TRUE)
   expect_message(download_loc <- get_ss3_exe())
   download_filepath <- gsub(".*: ", "", download_loc)
   file.remove(download_filepath)

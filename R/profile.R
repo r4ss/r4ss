@@ -46,8 +46,8 @@ SS_profile <- function(...) {
 #' over multiple parameters at the same time this should be a data.frame or
 #' matrix with a column for each parameter.
 #' @param saveoutput Copy output .sso files to unique names.  Default = TRUE.
-#' @param overwrite Overwrite any existing .sso files. Default = TRUE. If FALSE,
-#' then some runs may be skipped.
+#' @param overwrite Overwrite saved profile outputs. Default = TRUE. If FALSE,
+#' runs with an existing report are skipped.
 #' @param whichruns Optional vector of run indices to do. This can be used to
 #' re-run a subset of the cases in situations where the function was
 #' interrupted or some runs fail to converge. Must be a subset of 1:n, where n
@@ -58,7 +58,9 @@ SS_profile <- function(...) {
 #' @param conv_criteria Maximum gradient for a model to be considered converged.
 #' Defaults to 0.01.
 #' @param ... Additional arguments passed to [r4ss::run()], such as
-#' `extras`, `show_in_console`, and `skipfinished`.
+#' `extras` and `show_in_console`.
+#' @param skipfinished If `TRUE`, skip runs with existing reports even when
+#' `overwrite = TRUE`. Skipped run folders are left untouched.
 #' @note The starting values used in this profile are not ideal and some models
 #' may not converge. Care should be taken in using an automated tool like this,
 #' and some models are likely to require rerunning with alternate starting
@@ -254,7 +256,8 @@ profile <- function(
   exe = "ss3",
   verbose = TRUE,
   conv_criteria = 0.01,
-  ...
+  ...,
+  skipfinished = !overwrite
 ) {
   # deprecated variable warnings
   # soft deprecated for now, but fully deprecate in the future.
@@ -371,9 +374,12 @@ profile <- function(
     )
   }
 
-  # note: std file name is independent of executable name
-  stdfile <- file.path(dir, "ss.std")
   parfile <- get_par_name(dir)
+  if (usepar && is.na(parfile)) {
+    cli::cli_abort(
+      "No parameter file was found in {.path {dir}} for {.code usepar = TRUE}."
+    )
+  }
 
   # read starter file to get input file names and check various things
   starter.file <- dir(dir)[tolower(dir(dir)) == "starter.ss"]
@@ -430,21 +436,43 @@ profile <- function(
     to = file.path(dir, newctlfile)
   )
 
-  # run loop over profile values
+  parfiles <- unique(c(parfile[!is.na(parfile)], "ss3.par", "ss.par"))
+  outputs <- c(
+    "Report.sso",
+    "CompReport.sso",
+    "covar.sso",
+    "warning.sso",
+    "admodel.hes",
+    parfiles
+  )
+  saved_outputs <- function(i) {
+    file.path(
+      dir,
+      c(
+        paste0(c("Report", "CompReport", "covar", "warning"), i, ".sso"),
+        paste0("admodel", i, ".hes"),
+        paste0(parfiles, "_", i, ".sso")
+      )
+    )
+  }
+  remove_outputs <- function(paths) {
+    paths <- paths[file.exists(paths)]
+    if (any(dir.exists(paths)) || (length(paths) && !all(file.remove(paths)))) {
+      cli::cli_abort(
+        "Could not remove previous profile outputs: {.path {paths}}."
+      )
+    }
+  }
+
   res <- furrr::future_map(whichruns, function(i) {
     profile_dir <- file.path(dir, paste0("profile", i))
-    # check for presence of ReportN.sso files. If present and overwrite=FALSE,
-    # then don't bother running anything
-    newrepfiles <- c(
-      file.path(dir, paste0("Report", i, ".sso")),
-      file.path(profile_dir, "Report.sso")
-    )
-    if (!overwrite & any(file.exists(newrepfiles))) {
-      # Cannot think of scenario where both temp directory and ReportN.sso exist
-      # Even if they do, this still works, it just prints out a little weird.
+    repfile_loc <- file.path(profile_dir, "Report.sso")
+    newrepfiles <- c(saved_outputs(i)[1], repfile_loc)
+    if ((!overwrite || skipfinished) && any(file.exists(newrepfiles))) {
       cli::cli_alert_warning(
-        "skipping profile i={i}/{n} because overwrite=FALSE and file exists: {newrepfiles[file.exists(newrepfiles)]}"
+        "Skipping profile i={i}/{n} because a report exists: {.path {newrepfiles[file.exists(newrepfiles)]}}."
       )
+      return(NULL)
     } else {
       cli::cli_alert_info("running profile i={i}/{n}")
 
@@ -459,14 +487,21 @@ profile <- function(
         # get row as a vector (passing a data.frame to SS_changepars caused error)
         newvals <- as.numeric(profilevec[i, ])
       }
-      copy_SS_inputs(
-        dir.old = dir,
-        dir.new = profile_dir,
-        overwrite = TRUE,
-        copy_exe = exe_path[["path"]] == dir,
-        copy_par = usepar,
-        verbose = verbose
-      )
+      remove_outputs(file.path(profile_dir, outputs))
+      if (
+        !copy_SS_inputs(
+          dir.old = dir,
+          dir.new = profile_dir,
+          overwrite = TRUE,
+          copy_exe = exe_path[["path"]] == dir,
+          copy_par = usepar,
+          verbose = verbose
+        )
+      ) {
+        cli::cli_abort(
+          "Could not copy inputs for profile run {i} to {.path {profile_dir}}."
+        )
+      }
       SS_changepars(
         dir = profile_dir,
         ctlfile = newctlfile,
@@ -544,21 +579,34 @@ profile <- function(
         writeLines(par, file.path(profile_dir, parfile))
       }
 
-      # run model
-      run(dir = profile_dir, verbose = verbose, exe = exe, ...)
-
-      repfile_loc <- file.path(profile_dir, "Report.sso")
+      if (saveoutput && overwrite) {
+        remove_outputs(saved_outputs(i))
+      }
+      goodrep <- FALSE
+      on.exit(
+        {
+          if (
+            !goodrep && file.exists(repfile_loc) && !file.remove(repfile_loc)
+          ) {
+            cli::cli_warn(
+              "Could not remove the incomplete profile report: {.path {repfile_loc}}."
+            )
+          }
+        },
+        add = TRUE
+      )
+      status <- run(
+        dir = profile_dir,
+        verbose = verbose,
+        exe = exe,
+        ...,
+        skipfinished = FALSE
+      )
       # look for non-zero report file and read LIKELIHOOD table
-      if (file.exists(repfile_loc) & file.info(repfile_loc)[["size"]] > 0) {
-        goodrep <- TRUE
-        # move par file into main directory if needed to start next run
-        if (usepar & !globalpar) {
-          file.copy(
-            from = file.path(profile_dir, parfile),
-            to = file.path(dir, parfile),
-            overwrite = TRUE
-          )
-        }
+      if (
+        identical(status, "ran model") &&
+          isTRUE(file.info(repfile_loc)[["size"]] > 0)
+      ) {
         # read first 400 lines of Report.sso
         Rep <- readLines(repfile_loc, n = 400)
         # check for convergence
@@ -584,12 +632,22 @@ profile <- function(
         )
         likevec <- as.numeric(like[["logL.Lambda"]])
         names(likevec) <- like[["Component"]]
+        goodrep <- TRUE
+        # move par file into main directory if needed to start next run
+        if (usepar && !globalpar) {
+          file.copy(
+            from = file.path(profile_dir, parfile),
+            to = file.path(dir, parfile),
+            overwrite = TRUE
+          )
+        }
       } else {
-        # No good report file:
-        goodrep <- FALSE
+        cli::cli_warn(
+          "Profile run {i} did not produce a usable report in {.path {profile_dir}} ({status})."
+        )
         converged <- FALSE
-        max_grad <- NA
-        likevec <- rep(NA, 10)
+        max_grad <- NA_real_
+        likevec <- NULL
       }
       return(list(
         goodrep = goodrep,
@@ -600,64 +658,45 @@ profile <- function(
     } # end running stuff
   }) # end loop of whichruns
 
-  # move and rename output files
-  if (saveoutput) {
-    purrr::walk(whichruns, function(i) {
-      profile_dir <- file.path(dir, paste0("profile", i))
-      if (
-        file.exists(file.path(profile_dir, "Report.sso")) &
-          file.info(file.path(profile_dir, "Report.sso"))[["size"]] > 0
-      ) {
-        file.copy(
-          file.path(profile_dir, "Report.sso"),
-          file.path(dir, paste0("Report", i, ".sso")),
-          overwrite = overwrite
-        )
-        file.copy(
-          file.path(profile_dir, "CompReport.sso"),
-          file.path(dir, paste0("CompReport", i, ".sso")),
-          overwrite = overwrite
-        )
-        file.copy(
-          file.path(profile_dir, "covar.sso"),
-          file.path(dir, paste0("covar", i, ".sso")),
-          overwrite = overwrite
-        )
-        file.copy(
-          file.path(profile_dir, "warning.sso"),
-          file.path(dir, paste0("warning", i, ".sso")),
-          overwrite = overwrite
-        )
-        file.copy(
-          file.path(profile_dir, "admodel.hes"),
-          file.path(dir, paste0("admodel", i, ".hes")),
-          overwrite = overwrite
-        )
-        file.copy(
-          file.path(profile_dir, parfile),
-          file.path(dir, paste0(parfile, "_", i, ".sso")),
-          overwrite = overwrite
-        )
-      }
-    })
-  }
-  # delete profile subdirectories
-  purrr::walk(
-    whichruns,
-    ~ unlink(file.path(dir, paste0("profile", .x)), recursive = TRUE)
-  )
-
   # res is NULL for any values that didn't run due to existing report file.
-  res_keep <- which(!sapply(res, is.null))
+  res_keep <- which(!vapply(res, is.null, logical(1)))
   res_clean <- res[res_keep]
-
-  goodrep <- sapply(res_clean, function(x) x[["goodrep"]])
+  goodrep <- vapply(res_clean, function(x) x[["goodrep"]], logical(1))
   if (!any(goodrep)) {
-    cli::cli_abort("Error: no good Report.sso files created in profile")
+    cli::cli_abort("No usable new Report.sso files were created in profile.")
+  }
+
+  for (i in whichruns[res_keep[goodrep]]) {
+    profile_dir <- file.path(dir, paste0("profile", i))
+    if (saveoutput) {
+      sources <- file.path(profile_dir, outputs)
+      present <- file.exists(sources)
+      if (
+        !all(file.copy(
+          sources[present],
+          saved_outputs(i)[present],
+          overwrite = overwrite
+        ))
+      ) {
+        cli::cli_abort("Could not save all outputs from {.path {profile_dir}}.")
+      }
+    }
+    unlink(profile_dir, recursive = TRUE)
   }
 
   # organize output data frame
-  liketable <- as.data.frame(t(sapply(res_clean, function(x) x[["likevec"]])))
+  template <- res_clean[[which(goodrep)[1]]][["likevec"]]
+  liketable <- as.data.frame(t(vapply(
+    res_clean,
+    function(x) {
+      if (x[["goodrep"]]) {
+        x[["likevec"]][names(template)]
+      } else {
+        template * NA_real_
+      }
+    },
+    template
+  )))
   bigtable <- cbind(
     Value = profilevec[whichruns[res_keep]],
     converged = sapply(res_clean, function(x) x[["converged"]]),

@@ -7,30 +7,27 @@
 get_ss3_exe(dir = getwd(), version = NULL)
 }
 \arguments{
-\item{dir}{The directory that you would like the executable downloaded to.}
+\item{dir}{Existing directory to download the executable to.}
 
-\item{version}{A character string of the executable version tag to download
-(e.g.'v3.30.20' or 'v3.30.18'). A list of tags is available at
-https://github.com/nmfs-ost/ss3-source-code/tags}
+\item{version}{GitHub release tag (e.g. \code{"v3.30.26"}), or \code{NULL} for the
+latest release. Pin a tag for reproducible assessments.}
 }
 \value{
-A string of the file path to the downloaded executable
+Invisibly, the path to the downloaded executable.
 }
 \description{
-The \code{get_ss3_exe()} function uses the \pkg{gh} package to get either
-the latest release (if version = NULL) or the specified version of the Stock
-Synthesis executable for the appropriate operating system to the directory \code{dir}.
-To view the version tags available go to
-https://github.com/nmfs-ost/ss3-source-code/tags
+Downloads the safe SS3 binary for the operating system from a GitHub release.
+A failed download does not replace an existing executable.
 }
 \details{
-Downloads the SS3 executable according to specified version and the user
-operating system.
+If your platform is not supported or you cannot use the GitHub API,
+download the appropriate asset manually from the
+\href{https://github.com/nmfs-ost/ss3-source-code/releases}{SS3 releases page}.
 }
 \examples{
 \dontrun{
 get_ss3_exe()
-get_ss3_exe(version = "v3.30.18")
+get_ss3_exe(version = "v3.30.26")
 }
 }
 \author{

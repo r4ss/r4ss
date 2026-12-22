@@ -22,7 +22,7 @@
 #' filenaming convention based on iteration and date stamp.
 #' @inheritParams SS_output
 #' @inheritParams SStableComparisons
-#' @param modelnames Optional vector of model names that can be passed to
+#' @param modelnames Optional vector of unique, nonempty model names that can be passed to
 #' downstream functions like `SSsummarize()`, `SSplotComparisons()` (where it is used
 #' in the default legend), and `SStableComparisons()` (where it is used in the
 #' default column names).
@@ -79,22 +79,28 @@ SSgetoutput <-
     n1 <- length(keyvec)
     n2 <- length(dirvec)
     if (n1 > 1 & n2 > 1 & n1 != n2) {
-      cli::cli_alert_info(
-        "inputs 'keyvec' and 'dirvec' have unmatched lengths > 1"
+      cli::cli_abort(
+        "'keyvec' and 'dirvec' must have matching lengths when both have more than one entry."
       )
-    } else {
-      n <- max(1, n1, n2) # n=1 or n=length of either optional input vector
     }
+    n <- max(1, n1, n2)
 
     # apply optional input of modelnames
     if (!is.null(modelnames)) {
-      if (length(modelnames) == n) {
-        objectnames <- modelnames
-      } else {
+      if (length(modelnames) != n) {
         cli::cli_abort(
           "length of modelnames input ({length(modelnames)}) does not match number of models ({n})"
         )
       }
+      if (
+        !is.character(modelnames) ||
+          anyNA(modelnames) ||
+          any(!nzchar(modelnames)) ||
+          anyDuplicated(modelnames)
+      ) {
+        cli::cli_abort("'modelnames' must contain unique, nonempty names.")
+      }
+      objectnames <- modelnames
     }
 
     # if keyvec is length 1, recycled to length n
@@ -108,6 +114,7 @@ SSgetoutput <-
         # if keyvec is NULL, use sequential numbering
         objectnames <- paste("replist", 1:n, sep = "")
       }
+      objectnames <- make.unique(objectnames)
     }
 
     # working directory is defult if dirvec not provided
@@ -157,7 +164,7 @@ SSgetoutput <-
       output <- NA
       if (is_url || isTRUE(file.info(fullfile)[["size"]] > 0)) {
         # if there's a non-empty file
-        output <- SS_output(
+        output_args <- list(
           dir = mydir,
           repfile = repFileName,
           covarfile = covarname,
@@ -170,23 +177,19 @@ SSgetoutput <-
           verbose = FALSE,
           SpawnOutputLabel = SpawnOutputLabel
         )
-        if (is.null(output)) {
+        output <- do.call(SS_output, output_args)
+        if (is.null(output) && mycovar) {
           # for some reason covarfile exists, but is old so SS_output rejects
           cli::cli_alert_info("output==NULL so trying again with covar=FALSE")
-          output <- SS_output(
-            dir = mydir,
-            repfile = repFileName,
-            covarfile = covarname,
-            compfile = compFileName,
-            NoCompOK = NoCompOK,
-            printstats = FALSE,
-            covar = FALSE,
-            forecast = forecast,
-            verbose = FALSE,
-            SpawnOutputLabel = SpawnOutputLabel
-          )
+          output_args[["covar"]] <- FALSE
+          output <- do.call(SS_output, output_args)
         }
-        output[["key"]] <- as.character(key)
+        if (is.null(output)) {
+          cli::cli_warn("Could not read model output from {.path {fullfile}}.")
+          output <- NA
+        } else {
+          output[["key"]] <- as.character(key)
+        }
       } else {
         cli::cli_alert_warning("!repfile doesn't exist or is empty")
       }

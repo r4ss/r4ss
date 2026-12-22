@@ -11,8 +11,8 @@ check_inputlist(inputlist)
 elements "dat", "ctl", "start", "fore", and (optionally) "wtatage" and "par".}
 }
 \value{
-Either TRUE if the input list is valid, or FALSE if not, with
-a warning about which elements are missing.
+Invisibly returns the names of the required elements, or errors if
+any are missing.
 }
 \description{
 Check the elements of the \code{inputlist} list used as an argument in

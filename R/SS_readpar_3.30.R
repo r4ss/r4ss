@@ -277,8 +277,8 @@ SS_readpar_3.30 <- function(parfile, datsource, ctlsource, verbose = TRUE) {
       nrow = length(imp_temp),
       ncol = 2
     )
-    parlist[["Fcast_impl_error"]][, 1] <- (ctllist[["MainRdevYrLast"]] +
-      1):(ctllist[["MainRdevYrLast"]] + length(imp_temp))
+    parlist[["Fcast_impl_error"]][, 1] <- datlist[["endyr"]] +
+      seq_along(imp_temp)
     parlist[["Fcast_impl_error"]][, 2] <- imp_temp
     colnames(parlist[["Fcast_impl_error"]]) <- c("year", "impl_error")
   }

@@ -4,6 +4,8 @@
 #' created using [SS_readdat()] (which would have called on
 #' [SS_readdat_3.30()]).
 #'
+#' @details Data lists with morph composition enabled are rejected before the
+#' destination is touched. Keep the original Stock Synthesis input file.
 #'
 #' @param datlist List object created by [SS_readdat()].
 #' @param outfile Filename for where to write new data file.
@@ -45,6 +47,12 @@ SS_writedat_3.30 <- function(
   if (d[["type"]] != "Stock_Synthesis_data_file") {
     cli::cli_abort(
       "input 'datlist' should be a list with $type=='Stock_Synthesis_data_file'"
+    )
+  }
+
+  if (!is.null(d[["morphcomp_data"]]) && d[["morphcomp_data"]] != 0) {
+    cli::cli_abort(
+      "Morph-composition data are not supported by {.fn SS_writedat_3.30}. Keep the original Stock Synthesis input file."
     )
   }
 

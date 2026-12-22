@@ -456,21 +456,21 @@ SS_readforecast <- function(
         col.names = c("fleet", "group"),
         name = "fleet_assignment_to_allocation_group"
       )
-      if (!is.null(forelist[["fleet_assignment_to_allocation_group"]])) {
-        forelist[["N_allocation_groups"]] <- max(forelist[[
-          "fleet_assignment_to_allocation_group"
-        ]][, 2])
+      forelist[["N_allocation_groups"]] <- max(
+        0,
+        forelist[["fleet_assignment_to_allocation_group"]][["group"]]
+      )
+      if (forelist[["N_allocation_groups"]] > 0) {
         forelist <- add_df(
           forelist,
           ncol = (forelist[["N_allocation_groups"]] + 1),
           col.names = c(
             "year",
-            paste0("group ", 1:forelist[["N_allocation_groups"]])
+            paste0("group ", seq_len(forelist[["N_allocation_groups"]]))
           ),
           name = "allocation_among_groups"
         )
       } else {
-        forelist[["N_allocation_groups"]] <- 0
         forelist[["allocation_among_groups"]] <- NULL
       }
       forelist <- add_elem(forelist, "InputBasis")
