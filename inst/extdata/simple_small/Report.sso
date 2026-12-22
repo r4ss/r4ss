@@ -1,13 +1,13 @@
-#V3.30.26.00;_safe;_compile_date:_Oct 29 2026;_Stock_Synthesis_by_Richard_Methot_(NOAA)_using_ADMB_13.2
+#V3.30.27.00;_safe;_compile_date:_Dec 22 2026;_Stock_Synthesis_by_Richard_Methot_(NOAA)_using_ADMB_13.2
 #_Stock_Synthesis_is_a_work_of_the_U.S._Government_and_is_not_subject_to_copyright_protection_in_the_United_States.
 #_Foreign_copyrights_may_apply._See_copyright.txt_for_more_information.
 #_User_support_available_at:_https://groups.google.com/g/ss3-forum_and_NMFS.Stock.Synthesis@noaa.gov
 #_User_info_available_at:_https://nmfs-ost.github.io/ss3-website/
 #_Source_code_at:_https://github.com/nmfs-ost/ss3-source-code
 
-StartTime: Thu Oct 29 09:14:12 2026
-EndTime: Thu Oct 29 09:14:21 2026
-This run took: 0 hours, 0 minutes, 9 seconds.
+StartTime: Tue Dec 22 12:23:21 2026
+EndTime: Tue Dec 22 12:23:28 2026
+This run took: 0 hours, 0 minutes, 7 seconds.
 Data_File: data.ss
 Control_File: control.ss
 Start_parm_values_from_control_file
@@ -149,6 +149,28 @@ Max_phase: 4
 Current_phase: 5
 Jitter: 0
 ALK_tolerance: 0
+Final_convergence_criterion: 0.0001
+SD_report_year_range: 2009 2032
+Do_Benchmark: 1 # 0=skip; 1=Fspr,Fbtgt,Fmsy; 2=Fspr,F0.1,Fmsy; 3=add_Flimit
+Do_MSY: 2 find_Fmsy_to_maximize_dead_catch
+SPR_target: 0.5
+Biomass_target_fraction: 0.4
+Benchmark_years_bio_selex_relF_recruitment_SR:  2022 2022 2022 2022 2022 2022 2022 2022 2022 2022
+Benchmark_relative_F_basis: 1 # 1=benchmark_years; 2=forecast_relative_F
+Do_Forecast: 1 # -1=none; 1=Fspr; 2=Fmsy; 3=Ftarget; 4=average_F; 5=input_F
+Forecast_years: 2023 to 2032
+Forecast_F_multiplier: 0.0915155
+Forecast_recruitment_and_control_settings:  3 3 1 1 2
+# columns: N_loops first_stochastic_loop recruitment_basis recruitment_multiplier control_rule_anchor
+Forecast_relative_F_basis: 1 # 1=mean_over_year_range; 2=explicit_season_fleet_weights
+Forecast_relative_F_years: 2022 2022
+Forecast_catch_basis: 2 # 2=dead_biomass; 3=retained_biomass; 5=dead_numbers; 6=retained_numbers
+Forecast_caps_and_allocations_begin_year: 2050
+Forecast_implementation_error_SD: 0
+Forecast_factor_averaging: factor method start_year end_year # method 0=time_varying_parameters; 1=mean_factor
+10 1 2022 2022
+11 1 2022 2022
+12 1 2022 2022
 #
 Length_comp_error_controls
 Fleet partition mintailcomp addtocomp combM+F CompressBins CompError ParmSelect minsamplesize 

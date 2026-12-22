@@ -1,7 +1,7 @@
-#V3.30.26.00;_safe;_compile_date:_
-Oct 29 2026
+#V3.30.27.00;_safe;_compile_date:_
+Dec 22 2026
 ;_Stock_Synthesis_by_Richard_Methot_(NOAA)_using_ADMB_13.2
-Thu Oct 29 09:14:12 2026
+Tue Dec 22 12:23:21 2026
 Bmark_relF(by_fleet_&seas) (excluding non-scaled bycatch fleets)
  1 0 0
 #
@@ -13,10 +13,10 @@ Bycatch_F
 #
 YPR_mask for including catch: 
  1 0 0
-#V3.30.26.00;_safe;_compile_date:_
-Oct 29 2026
+#V3.30.27.00;_safe;_compile_date:_
+Dec 22 2026
 ;_Stock_Synthesis_by_Richard_Methot_(NOAA)_using_ADMB_13.2
-Thu Oct 29 09:14:12 2026
+Tue Dec 22 12:23:21 2026
 Bmark_relF(by_fleet_&seas) (excluding non-scaled bycatch fleets)
  1 0 0
 #
