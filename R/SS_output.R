@@ -35,8 +35,7 @@
 #' `SpawnOutputLabel = "Spawning output (trillions of eggs)"`.
 #' This needs to be a user input because the units depend on the choice of
 #' fecundity parameters which are calculated outside of the SS3 model.
-#' @return Many values are returned. Complete list would be quite long, but
-#' should probably be created at some point in the future.
+#' @return Many values are returned. See [this vignette](https://r4ss.github.io/r4ss/articles/report-keywords.html) for more detail.
 #' @author Ian Stewart, Ian Taylor
 #' @export
 #' @seealso [SS_plots()]
@@ -662,6 +661,76 @@ SS_output <-
           return(NULL)
         }
       }
+      get.def.values <- function(string) {
+        row <- match(paste0(string, ":"), rawdefs[["X1"]])
+        if (is.na(row)) {
+          return(NULL)
+        }
+        values <- as.character(unlist(rawdefs[row, -1], use.names = FALSE))
+        values <- values[!is.na(values) & values != ""]
+        comment <- grep("^#", values)[1]
+        if (!is.na(comment)) {
+          values <- values[seq_len(comment - 1)]
+        }
+        values
+      }
+      get.def.numeric.values <- function(string) {
+        values <- suppressWarnings(as.numeric(get.def.values(string)))
+        values[!is.na(values)]
+      }
+      get.def.table <- function(string, separate_header = FALSE) {
+        row <- match(paste0(string, ":"), rawdefs[["X1"]])
+        if (is.na(row)) {
+          return(NULL)
+        }
+        if (separate_header) {
+          rows_after_label <- which(seq_len(nrow(rawdefs)) > row)
+          header_row <- rows_after_label[
+            match("Fleet", rawdefs[["X1"]][rows_after_label])
+          ]
+          if (length(header_row) == 0 || is.na(header_row)) {
+            return(NULL)
+          }
+          header <- as.character(unlist(rawdefs[header_row, ], use.names = FALSE))
+        } else {
+          header_row <- row
+          header <- get.def.values(string)
+        }
+        header <- header[!is.na(header) & header != ""]
+        next_rows <- seq.int(header_row + 1, nrow(rawdefs))
+        if (length(next_rows) == 0) {
+          return(as.data.frame(setNames(rep(list(logical()), length(header)), header)))
+        }
+        first_column <- as.character(rawdefs[next_rows, 1])
+        boundary <- which(
+          is.na(first_column) |
+            first_column == "" |
+            grepl("^[A-Za-z][A-Za-z0-9_]*:$", first_column) |
+            startsWith(first_column, "#") |
+            first_column %in% c(
+              "Length_comp_error_controls",
+              "Age_comp_error_controls",
+              "Size_comp_error_controls",
+              "Fleet"
+            )
+        )[1]
+        if (!is.na(boundary)) {
+          next_rows <- next_rows[seq_len(boundary - 1)]
+        }
+        nonblank <- apply(rawdefs[next_rows, , drop = FALSE], 1, function(x) {
+          sum(!is.na(x) & x != "")
+        })
+        if (string == "Forecast_allocation_fractions") {
+          ncolumns <- if (length(nonblank) > 0) max(nonblank) else 1
+          header <- c("year", paste0("group_fraction_", seq_len(ncolumns - 1)))
+        }
+        if (length(next_rows) == 0) {
+          return(as.data.frame(setNames(rep(list(logical()), length(header)), header)))
+        }
+        values <- rawdefs[next_rows[nonblank > 0], seq_along(header), drop = FALSE]
+        names(values) <- header
+        type.convert(values, as.is = TRUE)
+      }
       # apply function above to get a bunch of things
       # in some cases, duplicate names are used for backward compatibility
       N_seasons <- nseasons <- get.def("N_seasons")
@@ -711,6 +780,52 @@ SS_output <-
       Current_phase <- get.def("Current_phase")
       Jitter <- get.def("Jitter")
       ALK_tolerance <- get.def("ALK_tolerance")
+
+      # additional run, benchmark, and forecast settings added in SS PR #793
+      Final_convergence_criterion <- get.def("Final_convergence_criterion")
+      SD_report_year_range <- get.def.numeric.values("SD_report_year_range")
+      Additional_SD_report_years <- get.def.numeric.values(
+        "Additional_SD_report_years"
+      )
+      Do_Benchmark <- get.def("Do_Benchmark")
+      Do_MSY <- get.def("Do_MSY")
+      MSY_name <- get.def.values("Do_MSY")[-1]
+      SPR_target <- get.def("SPR_target")
+      Biomass_target_fraction <- get.def("Biomass_target_fraction")
+      Benchmark_years_bio_selex_relF_recruitment_SR <-
+        get.def.numeric.values("Benchmark_years_bio_selex_relF_recruitment_SR")
+      Benchmark_relative_F_basis <- get.def("Benchmark_relative_F_basis")
+      Blimit_fraction <- get.def("Blimit_fraction")
+      MSY_units <- get.def("MSY_units")
+      MSY_fleet_settings <- get.def.table("MSY_units", separate_header = TRUE)
+      Do_Forecast <- get.def("Do_Forecast")
+      Forecast_years <- get.def.numeric.values("Forecast_years")
+      Forecast_F_multiplier <- get.def("Forecast_F_multiplier")
+      Forecast_input_F_multiplier <- get.def("Forecast_input_F_multiplier")
+      Forecast_recruitment_and_control_settings <- get.def.numeric.values(
+        "Forecast_recruitment_and_control_settings"
+      )
+      Forecast_relative_F_basis <- get.def("Forecast_relative_F_basis")
+      Forecast_relative_F_years <- get.def.numeric.values(
+        "Forecast_relative_F_years"
+      )
+      Forecast_catch_basis <- get.def("Forecast_catch_basis")
+      Forecast_caps_and_allocations_begin_year <- get.def(
+        "Forecast_caps_and_allocations_begin_year"
+      )
+      Forecast_implementation_error_SD <- get.def(
+        "Forecast_implementation_error_SD"
+      )
+      Forecast_factor_averaging <- get.def.table("Forecast_factor_averaging")
+      Forecast_relative_F_weights <- get.def.table("Forecast_relative_F_weights")
+      Forecast_fleet_catch_caps <- get.def.table("Forecast_fleet_catch_caps")
+      Forecast_area_catch_caps <- get.def.table("Forecast_area_catch_caps")
+      Forecast_allocation_fleet_groups <- get.def.table(
+        "Forecast_allocation_fleet_groups"
+      )
+      Forecast_allocation_fractions <- get.def.table(
+        "Forecast_allocation_fractions"
+      )
 
       # fleetdefs table starts with final "Fleet" in column 1 (within DEFINITIONS)
       fleetdefs <- rawdefs[
@@ -3155,6 +3270,69 @@ consider increasing 'aalmaxbinrange' to designate some of these data as conditio
     returndat[["Current_phase"]] <- return.def("Current_phase")
     returndat[["Jitter"]] <- return.def("Jitter")
     returndat[["ALK_tolerance"]] <- return.def("ALK_tolerance")
+    returndat[["Final_convergence_criterion"]] <- return.def(
+      "Final_convergence_criterion"
+    )
+    returndat[["SD_report_year_range"]] <- return.def("SD_report_year_range")
+    returndat[["Additional_SD_report_years"]] <- return.def(
+      "Additional_SD_report_years"
+    )
+    returndat[["Do_Benchmark"]] <- return.def("Do_Benchmark")
+    returndat[["Do_MSY"]] <- return.def("Do_MSY")
+    returndat[["MSY_name"]] <- return.def("MSY_name")
+    returndat[["SPR_target"]] <- return.def("SPR_target")
+    returndat[["Biomass_target_fraction"]] <- return.def(
+      "Biomass_target_fraction"
+    )
+    returndat[["Benchmark_years_bio_selex_relF_recruitment_SR"]] <- return.def(
+      "Benchmark_years_bio_selex_relF_recruitment_SR"
+    )
+    returndat[["Benchmark_relative_F_basis"]] <- return.def(
+      "Benchmark_relative_F_basis"
+    )
+    returndat[["Blimit_fraction"]] <- return.def("Blimit_fraction")
+    returndat[["MSY_units"]] <- return.def("MSY_units")
+    returndat[["MSY_fleet_settings"]] <- return.def("MSY_fleet_settings")
+    returndat[["Do_Forecast"]] <- return.def("Do_Forecast")
+    returndat[["Forecast_years"]] <- return.def("Forecast_years")
+    returndat[["Forecast_F_multiplier"]] <- return.def("Forecast_F_multiplier")
+    returndat[["Forecast_input_F_multiplier"]] <- return.def(
+      "Forecast_input_F_multiplier"
+    )
+    returndat[["Forecast_recruitment_and_control_settings"]] <- return.def(
+      "Forecast_recruitment_and_control_settings"
+    )
+    returndat[["Forecast_relative_F_basis"]] <- return.def(
+      "Forecast_relative_F_basis"
+    )
+    returndat[["Forecast_relative_F_years"]] <- return.def(
+      "Forecast_relative_F_years"
+    )
+    returndat[["Forecast_catch_basis"]] <- return.def("Forecast_catch_basis")
+    returndat[["Forecast_caps_and_allocations_begin_year"]] <- return.def(
+      "Forecast_caps_and_allocations_begin_year"
+    )
+    returndat[["Forecast_implementation_error_SD"]] <- return.def(
+      "Forecast_implementation_error_SD"
+    )
+    returndat[["Forecast_factor_averaging"]] <- return.def(
+      "Forecast_factor_averaging"
+    )
+    returndat[["Forecast_relative_F_weights"]] <- return.def(
+      "Forecast_relative_F_weights"
+    )
+    returndat[["Forecast_fleet_catch_caps"]] <- return.def(
+      "Forecast_fleet_catch_caps"
+    )
+    returndat[["Forecast_area_catch_caps"]] <- return.def(
+      "Forecast_area_catch_caps"
+    )
+    returndat[["Forecast_allocation_fleet_groups"]] <- return.def(
+      "Forecast_allocation_fleet_groups"
+    )
+    returndat[["Forecast_allocation_fractions"]] <- return.def(
+      "Forecast_allocation_fractions"
+    )
     returndat[["Length_comp_error_controls"]] <- Length_comp_error_controls
     returndat[["Age_comp_error_controls"]] <- Age_comp_error_controls
     returndat[["Size_comp_error_controls"]] <- Size_comp_error_controls

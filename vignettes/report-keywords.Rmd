@@ -1,0 +1,110 @@
+---
+title: "Report.sso keywords and SS_output"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{Report.sso keywords and SS_output}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+This guide maps Stock Synthesis `Report.sso` keywords to elements of the list
+returned by `SS_output()`. For example, after `output <- SS_output(model_dir)`,
+the `TIME_SERIES` table is available as `output$timeseries`. This is a guide to
+the major report sections, not an exhaustive list of every returned element.
+It builds on the [original wiki table](https://github.com/r4ss/r4ss/wiki/Matching-Report.sso-keywords-to-r4ss).
+
+Availability depends on the Stock Synthesis version, model configuration, and
+whether the corresponding section was written. Optional list elements may be
+absent or `NULL`; some existing outputs use `NA` when data are unavailable.
+An absent entry in this guide does not establish that a section is unread.
+
+## Report Sections
+
+| Report keyword | `SS_output()` element or handling |
+|---|---|
+| `DEFINITIONS` | `definitions` contains the fleet table. Other elements include `nseasons`, `seasfracs`, `seasdurations`, and `FleetNames`. |
+| `Final_convergence_criterion`, `SD_report_year_range`, `Additional_SD_report_years` | Same-named elements; year ranges and additional years are numeric vectors. |
+| `Do_Benchmark`, `Do_MSY`, `SPR_target`, `Biomass_target_fraction`, `Benchmark_years_bio_selex_relF_recruitment_SR`, `Benchmark_relative_F_basis`, `Blimit_fraction`, `MSY_units` | Same-named elements when written. `Do_MSY` is numeric; its accompanying description is returned as `MSY_name`. |
+| `Fleet Cost_per_F Price_per_mt include_in_Fmey_search Fleet_name` | `MSY_fleet_settings`, with columns `Fleet`, `Cost_per_F`, `Price_per_mt`, `include_in_Fmey_search`, and `Fleet_name`. |
+| `Do_Forecast`, `Forecast_years`, `Forecast_F_multiplier`, `Forecast_input_F_multiplier`, `Forecast_recruitment_and_control_settings`, `Forecast_relative_F_basis`, `Forecast_relative_F_years`, `Forecast_catch_basis`, `Forecast_caps_and_allocations_begin_year`, `Forecast_implementation_error_SD` | Same-named elements when written. `Forecast_years` and `Forecast_relative_F_years` are numeric vectors. |
+| `Forecast_factor_averaging` | `Forecast_factor_averaging`, columns `factor`, `method`, `start_year`, `end_year`. |
+| `Forecast_relative_F_weights` | `Forecast_relative_F_weights`, columns `season`, `fleet`, `normalized_weight`, `fleet_name`. |
+| `Forecast_fleet_catch_caps` | `Forecast_fleet_catch_caps`, columns `fleet`, `maximum_catch`, `fleet_name`. |
+| `Forecast_area_catch_caps` | `Forecast_area_catch_caps`, columns `area`, `maximum_catch`. |
+| `Forecast_allocation_fleet_groups` | `Forecast_allocation_fleet_groups`, columns `fleet`, `group`, `fleet_name`. |
+| `Forecast_allocation_fractions` | `Forecast_allocation_fractions`, with `year` and one `group_fraction_N` column per group. |
+| `LIKELIHOOD` | `likelihoods_used`, `likelihoods_by_fleet`, and, when available, `likelihoods_laplace`, `likelihoods_by_tag_group`, and `Parm_devs_detail`. |
+| `Input_Variance_Adjustment` | No separate output identified. |
+| `PARAMETERS` | `parameters` |
+| `DERIVED_QUANTITIES` | `derived_quants` |
+| `MGparm_By_Year_after_adjustments` | `MGparmAdj` |
+| `selparm(Size)_By_Year_after_adjustments` | `SelSizeAdj` |
+| `selparm(Age)_By_Year_after_adjustments` | `SelAgeAdj` |
+| `RECRUITMENT_DIST` | `recruitment_dist`, a table or, when additional distributions are available, a list of tables. |
+| `MORPH_INDEXING` | `morph_indexing` |
+| `SIZEFREQ_TRANSLATION` | No separate output identified; relevant to generalized size-frequency data. |
+| `MOVEMENT` | `movement` |
+| `EXPLOITATION` | `exploitation` |
+| `TIME_SERIES` | `timeseries` |
+| `SPR_series` | `sprseries` |
+| `Kobe_Plot` | `Kobe`, `Kobe_warn`, `Kobe_MSY_basis` |
+| `SPAWN_RECRUIT` | `recruit`; stock-recruit curve information is also returned as `SPAWN_RECR_CURVE`. |
+| `INDEX_1` | `index_variance_tuning_check` |
+| `INDEX_2` | `cpue` |
+| `INDEX_3` | No separate output identified. |
+| `CATCH` | `catch` |
+| `DISCARD_SPECIFICATION` | `discard_spec` |
+| `DISCARD_OUTPUT` | `discard` |
+| `DISCARD_MORT` | No separate output identified. |
+| `MEAN_BODY_WT` | `mean_body_wt` |
+| `MEAN_SIZE_TIMESERIES` | `growthseries` and `mean_size_timeseries` contain the same table when it is available. |
+| `AGE_LENGTH_KEY` | `ALK` |
+| `AGE_AGE_KEY` | `AAK` |
+| `FIT_LEN_COMPS` | `len_comp_fit_table` |
+| `FIT_AGE_COMPS` | `age_comp_fit_table` |
+| `FIT_SIZE_COMPS` | `size_comp_fit_table` |
+| `OVERALL_COMPS` | No separate output identified. |
+| `LEN_SELEX` | `sizeselex` |
+| `AGE_SELEX` | `ageselex` |
+| `ENVIRONMENTAL_DATA` | `environmental_data_info`, `environmental_data` |
+| `TAG_Recapture` | `tagrelease`, `tagfirstperiod`, `tagaccumperiod` |
+| `NUMBERS_AT_AGE` | `natage` |
+| `BIOMASS_AT_AGE` | `batage` |
+| `NUMBERS_AT_LENGTH` | `natlen` |
+| `BIOMASS_AT_LENGTH` | `batlen` |
+| `CATCH_AT_AGE` | `catage` |
+| `BIOLOGY` | `biology` |
+| `SPR/YPR_PROFILE` | `equil_yield` |
+| `ACTUAL_SELECTIVITY_MSY`, `KNIFE_AGE_SELECTIVITY_MSY`, `SLOT_AGE_SELECTIVITY_MSY` | No separate outputs identified. |
+| `Dynamic_Bzero`, `Spawning_Biomass_Report_1`, `Spawning_Biomass_Report_2` | `Dynamic_Bzero` combines the two spawning biomass tables beneath the header. |
+| `NUMBERS_AT_AGE_Annual_1` | `natage_annual_1_no_fishery` |
+| `Z_AT_AGE_Annual_1` | `M_at_age` |
+| `NUMBERS_AT_AGE_Annual_2` | `natage_annual_2_with_fishery` |
+| `Z_AT_AGE_Annual_2` | `Z_at_age` |
+
+## Companion Files and Derived Elements
+
+Not every returned element corresponds to a `Report.sso` section. Some are
+read from companion output files or input files; others are metadata or values
+derived while `SS_output()` processes the run.
+
+| Source | Returned elements | Description |
+|---|---|---|
+| `Report.sso` metadata | `Data_File`, `Control_File` | Names of the data and control files recorded in the report; these are metadata, not report-section tables. |
+| `CompReport.sso` | `comp_data_exists`, `lendbase`, `agedbase`, `sizedbase`, `condbase`, and other composition databases | Composition observations and related records, when the composition report is available. |
+| `covar.sso` | `CoVar`, `stdtable` | Covariance output and a summary of parameter standard deviations, when `covar = TRUE` and the file is available. |
+| Weight-at-age file (`wtatage.ss_new` by default) | `wtatage` | A data frame read by `SS_readwtatage()`. Its first columns are `year`, `seas`, `sex`, `bio_pattern`, `birthseas`, and `fleet`, followed by age columns and, in newer files, a comment column. It is `NULL` when reading is disabled or the file is missing or empty. |
+| Warning file (`warning.sso` by default) | `warnings`, `Nwarnings` | Warning-file lines and their count, when warning-file reading is enabled. |
+| `Forecast-report.sso` | `sprtarg`, `btarg`, `nforecastyears` | Forecast targets and forecast-year count used by `SS_output()` and plotting functions; the raw forecast report is not returned as a table. |
+| MCMC directory supplied through `dir.mcmc` | `mcmc` | MCMC results read when the directory contains `posteriors.sso`; otherwise `NULL`. |
+| Run log (`*.log`) | `logfile` | Temporary-file size information parsed from the most recent matching non-empty log, or `NA` if unavailable. |
+| `SS_output()` arguments | `inputs` | A list of selected call settings, including `dir`, `repfile`, `forecast`, `warn`, `covar`, and `verbose`. |
+
+The definitions and optional tables above are conditional on what Stock
+Synthesis writes. For example, benchmark settings require benchmarks, forecast
+settings require a forecast, and MSY fleet settings are only written for the
+relevant MSY option. Consult the Stock Synthesis documentation for the meanings
+of option codes and the order of values in multi-value settings.
