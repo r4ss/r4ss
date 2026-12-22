@@ -5,9 +5,9 @@
 #_User_info_available_at:_https://nmfs-ost.github.io/ss3-website/
 #_Source_code_at:_https://github.com/nmfs-ost/ss3-source-code
 
-StartTime: Tue Dec 22 12:23:21 2026
-EndTime: Tue Dec 22 12:23:28 2026
-This run took: 0 hours, 0 minutes, 7 seconds.
+StartTime: Tue Dec 22 12:25:53 2026
+EndTime: Tue Dec 22 12:26:02 2026
+This run took: 0 hours, 0 minutes, 9 seconds.
 Data_File: data.ss
 Control_File: control.ss
 Start_parm_values_from_control_file
