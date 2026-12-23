@@ -78,8 +78,7 @@ This needs to be a user input because the units depend on the choice of
 fecundity parameters which are calculated outside of the SS3 model.}
 }
 \value{
-Many values are returned. Complete list would be quite long, but
-should probably be created at some point in the future.
+Many values are returned. See \href{https://r4ss.github.io/r4ss/articles/report-keywords.html}{this vignette} for more detail.
 }
 \description{
 Reads the Report.sso and (optionally) the covar.sso, CompReport.sso and

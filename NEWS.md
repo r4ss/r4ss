@@ -1,3 +1,13 @@
+# r4ss 1.57.0 (December 2026)
+* Read expanded `DEFINITIONS` output introduced in SS3 version 3.30.27.
+* Add a vignette mapping `Report.sso` keywords to elements returned by `SS_output()`.
+* Add `clean_files()` to list or remove unnecessary Stock Synthesis and ADMB output files.
+* Expand `ss3_data_to_fims()` to support age-error matrices and more flexible input and weight-at-age workflows.
+* Add `read_par` to `SS_read()` to read a `.par` file even when the starter file does not require one.
+* Allow `SSplotProfile()` to include only converged models with `models = "converged"`.
+* Fix output retrieval from URLs, bias-adjustment reading, and `SS_output()` handling of missing `CompReport.sso`; 
+* Minor improvements to comparison plots and data-plot scaling for Dirichlet-multinomial and Francis weights.
+
 # r4ss 1.56.0 (August 2026)
 
 * Improve `retro()`: several quantities now automatically adjusted, including the end year of main recruitment deviations, the bias adjustment settings, removing blocks which occur after the retro year, and year ranges in forecast file for forecast and benchmark calculations. See #1087 for details.
