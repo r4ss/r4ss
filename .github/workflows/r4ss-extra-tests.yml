@@ -82,6 +82,8 @@ jobs:
           mv ss3 inst/extdata/simple_3.24/ss3
         
       - name: Test coverage
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
         run: |
           covr::codecov(
             quiet = FALSE,
